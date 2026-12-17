@@ -217,6 +217,7 @@
   .notes li span { flex: 1; }
   .notes li button { border: 0; background: none; color: var(--text-tertiary); cursor: pointer; font: inherit; font-size: 13px; padding: 0 4px; }
   .notes li button:hover { color: var(--bad); }
+  .notes .goal-ref { margin: 8px 0 0; color: var(--text-secondary); }
   .status { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
   .status:empty { display: none; }
   .err { color: var(--bad); }
@@ -1376,7 +1377,12 @@
   }
   function renderNotes() {
     const notes = S.data.notes || [], el = $('notes'), open = el.open;
-    el.innerHTML = `<summary>教練記得的事（${notes.length}）</summary>` + (notes.length
+    // 「我的目標」也是教練的資訊來源，但不在這裡的清單裡：放一行說明，避免以為教練不知道
+    const g = S.data.goals || {};
+    const gText = [g.goal, g.other].filter((x) => x && String(x).trim()).join('・');
+    const gShort = gText.length > 60 ? gText.slice(0, 60) + '…' : gText;
+    const goalLine = `<p class="note goal-ref">另外也會參考「我的目標」${gShort ? '：' + esc(gShort) : '（還沒填）'}</p>`;
+    el.innerHTML = `<summary>教練記得的事（${notes.length}）</summary>` + goalLine + (notes.length
       ? '<ul>' + notes.map((n) => `<li><span>${esc(n.text)}</span><button type="button" data-id="${esc(n.id)}" title="刪掉這條">刪除</button></li>`).join('') + '</ul>'
       : '<p class="note">還沒有。聊天時提到傷痛、目標比賽、每週可練時間，教練會自己記下來。</p>');
     el.open = open;
