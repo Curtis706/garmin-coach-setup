@@ -39,6 +39,7 @@ function loadData_(ss) {
       te: n(r['有氧訓練效果']), load: n(r['訓練負荷']),
       decoupling: r['有氧脫鉤_%'] === '走跑' ? '走跑' : n(r['有氧脫鉤_%']), note: s(r['備註']),
       feel: s(r['感覺']), rpe: n(r['費力_RPE']),
+      gct: n(r['觸地時間_ms']), vo: n(r['垂直振幅_cm']), stride: n(r['步幅_m']), vr: n(r['移動參數比_%']),
     };
   });
 

@@ -186,6 +186,14 @@
   .quick button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
   .quick button:hover { background: var(--surface-2); }
   .composer { display: flex; gap: 8px; align-items: flex-end; }
+  .photo-btn { flex: none; width: 46px; height: 46px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .photo-btn:hover { background: var(--surface-2); color: var(--text-primary); }
+  .photo-btn[disabled] { opacity: .5; cursor: default; }
+  .thumbs { display: flex; gap: 8px; align-items: flex-end; margin: 0 0 8px; flex-wrap: wrap; }
+  .thumbs .th { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .thumbs .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumbs .th button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; line-height: 22px; padding: 0; cursor: pointer; }
+  .thumbs .hint { font-size: 12px; color: var(--text-secondary); flex: 1 1 140px; }
   .replan-row { margin: -2px 0 10px; }
   .replan-btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; border: 1px dashed var(--series-1); color: var(--series-1); background: transparent; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
   .replan-btn:hover { background: var(--surface-2); }
@@ -348,6 +356,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L15 22l-4-9-9-4Z"/><path d="M22 2L11 13"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
@@ -503,7 +512,10 @@
   <div class="replan-row" id="replan-row" hidden>
     <button type="button" class="replan-btn" id="replan-btn"><svg class="i sm" aria-hidden="true"><use href="#i-calendar"/></svg>依剛剛說的重排本週</button>
   </div>
+  <div class="thumbs" id="thumbs" hidden></div>
   <form class="composer" id="chat-form">
+    <button type="button" class="photo-btn" id="photo-btn" title="附上照片，例如跑鞋鞋底" aria-label="附上照片，例如跑鞋鞋底"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg></button>
+    <input type="file" id="photo-input" accept="image/*" multiple hidden>
     <textarea id="chat-input" rows="1" maxlength="600" placeholder="例如：今天還要跑嗎？" aria-label="問教練"></textarea>
     <button class="btn-primary" type="submit" id="chat-send" aria-label="送出"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
   </form>
@@ -1198,7 +1210,7 @@
   }
 
   // ---------- 問教練 ----------
-  const chatState = { busy: false, pending: null };
+  const chatState = { busy: false, pending: null, images: [] };
   function quickQuestions() {
     const last = S.data.runs[S.data.runs.length - 1];
     const q = ['今天適合跑嗎？', '這週接下來怎麼排？'];
@@ -1219,7 +1231,7 @@
     log.innerHTML = msgs.length
       ? msgs.map((m) => `<div class="msg ${m.role === '你' ? 'me' : 'coach'}">${esc(m.text)}${m.at ? `<span class="at">${esc(md(m.at.slice(0, 10)))} ${esc(m.at.slice(11))}</span>` : ''}</div>`).join('') +
         (chatState.pending ? '<div class="msg coach pending">教練想一下…（約 10–30 秒）</div>' : '')
-      : '<div class="chat-empty">想問什麼都可以：今天身體的感覺、這週怎麼排、某次跑步怎麼看。<br>你提到的傷痛、目標比賽、可練時間，教練會記下來，之後排課表都會考慮。</div>';
+      : '<div class="chat-empty">想問什麼都可以：今天身體的感覺、這週怎麼排、某次跑步怎麼看。<br>你提到的傷痛、目標比賽、可練時間，教練會記下來，之後排課表都會考慮。<br>也可以按輸入框左邊的相機，拍跑鞋鞋底給教練看跑姿和選鞋。</div>';
     log.scrollTop = log.scrollHeight;
     const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
     $('replan-row').hidden = !(d.chat || []).some((m) => m.role === '你' && String(m.at || '').slice(0, 10) === todayStr) || chatState.busy;
@@ -1244,26 +1256,28 @@
     });
   }
   function send(text) {
-    const q = String(text || '').trim();
-    if (!q || chatState.busy) return;
+    const q = String(text || '').trim(), imgs = chatState.images.slice();
+    if ((!q && !imgs.length) || chatState.busy) return;
     const st = $('chat-status'); st.className = 'status'; st.textContent = '';
     if (!canRun()) { st.textContent = '預覽模式不能問教練'; return; }
-    chatState.busy = true; chatState.pending = q; $('chat-input').value = ''; autosize(); $('chat-send').disabled = true;
+    const shown = (q || '幫我看鞋底磨損：跑姿哪裡要改、適合什麼樣的鞋？') + (imgs.length ? `（附 ${imgs.length} 張照片）` : '');
+    chatState.busy = true; chatState.pending = shown; $('chat-input').value = ''; autosize(); $('chat-send').disabled = true; $('photo-btn').disabled = true;
     renderChat();
     google.script.run
       .withSuccessHandler((s) => {
         const r = JSON.parse(s), before = (S.data.notes || []).length;
         S.data.chat = r.chat; S.data.notes = r.notes;
-        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false;
+        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false; $('photo-btn').disabled = false;
+        chatState.images = []; renderThumbs();
         renderChat();
         if (r.notes.length > before) st.textContent = '教練記下了一件事，點「教練記得的事」可以看或刪。';
       })
       .withFailureHandler((e) => {
-        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false;
+        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false; $('photo-btn').disabled = false;
         $('chat-input').value = q; autosize(); renderChat();
         st.className = 'status err'; st.textContent = '沒有送出：' + (e.message || e);
       })
-      .askCoach(q);
+      .askCoach(q, imgs.length ? JSON.stringify(imgs.map((im) => ({ type: im.type, data: im.data }))) : '');
   }
   // 大圓鈕開面板，再點一次收起；點背景、按 Esc、手機的返回鍵、點下方導覽都會收起
   let lastFocus = null, pushed = false;
@@ -1307,7 +1321,7 @@
     }
   }
   // 在對話框裡滑：能捲的地方（訊息、建議問題、輸入框、筆記）照常捲，其他地方不讓整個視窗跟著動
-  const SCROLLABLE = '.chat-log, .quick, #chat-input, .notes';
+  const SCROLLABLE = '.chat-log, .quick, #chat-input, .notes, .thumbs';
   $('ask').addEventListener('touchmove', (e) => { if (!e.target.closest(SCROLLABLE)) e.preventDefault(); }, { passive: false });
   // 電腦用滑鼠滾輪也能左右捲動建議問題
   $('quick').addEventListener('wheel', (e) => { const q = $('quick'); if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && q.scrollWidth > q.clientWidth) { q.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -1334,6 +1348,44 @@
       .withFailureHandler((e) => { reset(); st.className = 'status err'; st.textContent = '沒有重排：' + (e.message || e); })
       .replanFromChat();
   };
+  // ---------- 附照片（例如跑鞋鞋底） ----------
+  // 先在瀏覽器裡縮小到長邊 1280 像素、轉成 JPEG：重新繪製後，照片裡的拍攝位置（GPS）等資料都不會帶出去
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const dataUrl = c.toDataURL('image/jpeg', 0.82);
+        resolve({ type: 'image/jpeg', data: dataUrl.split(',')[1], url: dataUrl });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('讀不到這張照片，請換一張')); };
+      img.src = url;
+    });
+  }
+  function renderThumbs() {
+    const el = $('thumbs'), imgs = chatState.images;
+    el.hidden = !imgs.length;
+    el.innerHTML = imgs.map((im, i) => `<div class="th"><img src="${im.url}" alt="照片 ${i + 1}"><button type="button" data-i="${i}" aria-label="移除這張">✕</button></div>`).join('') +
+      (imgs.length ? '<div class="hint">照片會縮小、去掉拍攝位置後才送給 Claude，不會存進試算表。鞋底朝上、兩隻並排最好。</div>' : '');
+    el.querySelectorAll('button').forEach((b) => { b.onclick = () => { chatState.images.splice(Number(b.dataset.i), 1); renderThumbs(); }; });
+  }
+  $('photo-btn').onclick = () => { if (!chatState.busy) $('photo-input').click(); };
+  $('photo-input').onchange = async (e) => {
+    const st = $('chat-status'); st.className = 'status'; st.textContent = '';
+    const files = [...e.target.files].filter((f) => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    e.target.value = '';
+    for (const f of files) {
+      if (chatState.images.length >= 3) { st.textContent = '一次最多 3 張照片'; break; }
+      try { chatState.images.push(await shrinkImage(f)); } catch (err) { st.className = 'status err'; st.textContent = err.message; }
+    }
+    renderThumbs();
+    if (chatState.images.length && !$('chat-input').value) $('chat-input').placeholder = '可以直接送出，幫你看鞋底';
+  };
+
   function autosize() { const t = $('chat-input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; }
   $('chat-form').addEventListener('submit', (e) => { e.preventDefault(); send($('chat-input').value); });
   $('chat-input').addEventListener('input', autosize);

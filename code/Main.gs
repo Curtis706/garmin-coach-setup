@@ -62,6 +62,10 @@ const RUN_COLS = [
   ['備註', '程式自動填的提醒', false],
   ['感覺', '跑完在 Garmin 手錶或 App 上填的感覺（很差／差／普通／好／很好）', false],
   ['費力_RPE', '跑完填的費力程度 1–10', false],
+  ['觸地時間_ms', 'Garmin 跑步動態：平均觸地時間（毫秒）；需要支援跑步動態的手錶或感測器，沒有就空白', false],
+  ['垂直振幅_cm', '跑步時身體上下起伏的平均高度', false],
+  ['步幅_m', '平均每步距離（公尺）', false],
+  ['移動參數比_%', '垂直振幅 ÷ 步幅，越低代表上下浪費的力氣越少', false],
 ];
 
 // 跑步以外的運動：不下載 FIT，直接用 Garmin 活動摘要（含 Garmin 算好的各區間時間）
@@ -522,9 +526,9 @@ function syncRuns_(ctx, ss, cfg, s, e) {
   runs.forEach(function (x) {
     let a = x.a;
     const id = String(pickNum_(a, ['activityId']));
-    if (existing.hasOwnProperty(id) && String(existing[id]).indexOf('失敗') < 0) { // 已算過：只更新感覺
-      const f = feelText_(a), r = rpeValue_(a);
-      if (f != null || r != null) feelRows.push({ '日期': x.local.date, '開始時間': x.local.time, '活動ID': id, '感覺': f, '費力_RPE': r });
+    if (existing.hasOwnProperty(id) && String(existing[id]).indexOf('失敗') < 0) { // 已算過：只更新感覺和跑步動態
+      const patch = Object.assign({ '日期': x.local.date, '開始時間': x.local.time, '活動ID': id, '感覺': feelText_(a), '費力_RPE': rpeValue_(a) }, dynamics_(a));
+      if (Object.keys(patch).some(function (k) { return k !== '日期' && k !== '開始時間' && k !== '活動ID' && patch[k] != null; })) feelRows.push(patch);
       return;
     }
 
@@ -551,6 +555,7 @@ function syncRuns_(ctx, ss, cfg, s, e) {
       '感覺': feelText_(a),
       '費力_RPE': rpeValue_(a),
     };
+    Object.assign(row, dynamics_(a));
 
     let m = null;
     const notes = [];
@@ -632,6 +637,50 @@ function refreshFeel_(ctx, ss, days) {
     });
     if (out.length) upsert_(ss, p[0], p[1], '活動ID', out);
   });
+}
+
+/**
+ * Garmin 跑步動態（活動列表就有）：觸地時間 ms、垂直振幅 cm、步幅 cm→m、移動參數比 %。
+ * 手錶不支援時這幾個欄位不存在，回傳 null（寫表時保留原值）。
+ */
+function dynamics_(a) {
+  const gct = pickNum_(a, ['avgGroundContactTime', 'list.avgGroundContactTime', 'detail.summaryDTO.groundContactTime']);
+  const vo = pickNum_(a, ['avgVerticalOscillation', 'list.avgVerticalOscillation', 'detail.summaryDTO.verticalOscillation']);
+  const st = pickNum_(a, ['avgStrideLength', 'list.avgStrideLength', 'detail.summaryDTO.strideLength']);
+  const vr = pickNum_(a, ['avgVerticalRatio', 'list.avgVerticalRatio', 'detail.summaryDTO.verticalRatio']);
+  return {
+    '觸地時間_ms': gct ? round_(gct, 0) : null,
+    '垂直振幅_cm': vo ? round_(vo, 1) : null,
+    '步幅_m': st ? round_(st / 100, 2) : null,
+    '移動參數比_%': vr ? round_(vr, 1) : null,
+  };
+}
+
+/** 在編輯器手動執行：把最近 365 天跑步的跑步動態補進「跑步紀錄」（只讀活動列表，不重算其他欄位）。 */
+function backfillDynamics() {
+  const ss = openSs_(), ctx = newCtx_();
+  ctx.token = getToken_(ctx);
+  const e = today_(), s = addDays_(e, -364);
+  const rows = [];
+  for (let start = 0; start < 2000; start += 100) {
+    const page = apiGet_(ctx, '/activitylist-service/activities/search/activities', { start: start, limit: 100, startDate: s, endDate: e });
+    const list = Array.isArray(page) ? page : (page && (page.activityList || page.activities)) || [];
+    list.filter(isRun_).forEach(function (a) {
+      const local = localStart_(a);
+      if (!local) return;
+      const d = dynamics_(a);
+      if (Object.keys(d).some(function (k) { return d[k] != null; })) {
+        rows.push(Object.assign({ '日期': local.date, '開始時間': local.time, '活動ID': String(pickNum_(a, ['activityId'])) }, d));
+      }
+    });
+    if (list.length < 100) break;
+  }
+  const have = {};
+  readRows_(ss, SHEET.RUNS, RUN_COLS).forEach(function (r) { have[String(r['活動ID'])] = true; });
+  const mine = rows.filter(function (r) { return have[r['活動ID']]; }); // 只更新已經在表上的跑步
+  if (mine.length) upsert_(ss, SHEET.RUNS, RUN_COLS, '活動ID', mine);
+  Logger.log('有跑步動態的跑步 ' + rows.length + ' 筆，更新 ' + mine.length + ' 筆' +
+    (mine.length ? '；最近一筆 ' + JSON.stringify(mine.sort(function (x, y) { return x['日期'] < y['日期'] ? 1 : -1; })[0]) : ''));
 }
 
 /** 在編輯器手動執行：補最近 60 天活動的跑後自我評估（只讀 Garmin、只寫感覺和費力兩欄）。 */

@@ -32,6 +32,7 @@ const AI_SYSTEM = [
   '- Zone 2–3 配速、步頻、有氧脫鉤、EF 只適用跑步；其他運動看時間、心率區間（zonesMin）和 load。',
   '- 步頻：settings.cadenceTarget 是 Garmin 平均步頻（含走路）的目標；跑步段步頻通常比較高。',
   '- 有氧脫鉤 < 5% 代表耐力夠；顯示「走跑」表示那次不適用。EF＝每分鐘公尺數 ÷ 心率，越高越好。',
+  '- 跑步動態（gctMs、vertOscCm、strideM、vertRatioPct）：和步頻、配速一起看跑姿，看自己的趨勢比看絕對值重要。一般參考：觸地時間越短越有彈性（慢跑 250–300 ms 很常見）；移動參數比越低越省力（約 8% 以下算好）；步頻低、步幅大、觸地時間長，通常代表跨步太遠、腳落在身體前方。配速不同數值本來就會變，要比相近配速的跑步。',
   '- VO2max 是 Garmin 的估計，幾週才看得出趨勢，單日上下 0.5 不用在意。',
   '',
   '解讀原則：',
@@ -296,7 +297,7 @@ function coachInput_(data, today) {
     return { date: r.date, km: r.km, min: r.min, pace: r.pace, hr: r.hr, maxHr: r.maxHr, climb: r.climb,
       cadGarmin: r.cadGarmin, cadRun: r.cadRun, walkMin: r.walkMin, z23Pct: r.z23Pct, hiPct: r.hiPct,
       z2Pace: r.z2Pace, z3Pace: r.z3Pace, ef: r.ef, decoupling: r.decoupling, trainingEffect: r.te, load: r.load,
-      feel: r.feel, rpe: r.rpe };
+      feel: r.feel, rpe: r.rpe, gctMs: r.gct, vertOscCm: r.vo, strideM: r.stride, vertRatioPct: r.vr };
   };
   const vo2 = daily.filter(function (d) { return d.vo2 != null; });
   const vo2Then = vo2.filter(function (d) { return d.date <= addDays_(today, -90); }).pop();
@@ -306,7 +307,8 @@ function coachInput_(data, today) {
     units: { km: '公里', min: '分鐘（含走路）', pace: '分:秒/公里', hr: 'bpm', cad: '每分鐘步數',
       z23Pct: 'Zone 2–3 時間比例 %', hiPct: '高於 Zone 3（Zone 4–5）時間比例 %', z2Pace: '心率在 Zone 2 時的配速', z3Pace: '心率在 Zone 3 時的配速',
       zonesMin: 'Zone 1–5 各幾分鐘（bpm 範圍見 settings.zones）', load: 'Garmin 訓練負荷', trainingEffect: 'Garmin 有氧訓練效果 0–5',
-      feel: '跑完在手錶上填的感覺（很差～很好），null 是沒填', rpe: '跑完填的費力程度 1–10，null 是沒填' },
+      feel: '跑完在手錶上填的感覺（很差～很好），null 是沒填', rpe: '跑完填的費力程度 1–10，null 是沒填',
+      gctMs: 'Garmin 跑步動態：平均觸地時間 ms', vertOscCm: '垂直振幅 cm', strideM: '平均步幅 m', vertRatioPct: '移動參數比 %（垂直振幅 ÷ 步幅）；這四項 null 代表手錶沒有記錄' },
     settings: data.settings,
     latestActivity: act ? Object.assign({ kind: act.kind, daysAgo: daysBetween_(act.date, today) },
       act.kind === '跑步' ? Object.assign(trimRun(act), { zonesMin: act.zones }) : trimOther(act)) : null,
@@ -414,6 +416,8 @@ const CHAT_RULES = [
   '- 回答要根據下面的數據、今天的建議和教練筆記；引用實際數字。數據裡沒有的就說不知道，不要猜。',
   '- 跑者提到疼痛、不舒服、受傷：先建議停練或降量，持續或嚴重就去看醫生；不要做診斷。',
   '- remember：只記之後排課表用得到、會持續一段時間的事（傷痛、目標賽事與日期、每週可練時間、場地限制、偏好）。一般閒聊、一次性的問題不要記。和既有筆記重複就不要記。不要記姓名、地址、電話等個人身分資料。每條 40 字內，寫上日期。',
+  '- 跑者附上照片（通常是跑鞋鞋底或鞋跟）：先說看到的磨損位置和左右差異，再對照 data 裡的步頻、跑步動態和配速，說明可能代表的跑姿（例如腳跟外側磨多＋步頻低＋步幅大＝跨步太遠），給 2–3 個具體的跑姿調整和練法。最後建議適合的鞋款類型（中性／穩定、緩衝多寡、鞋跟和前掌高低差），可以舉一兩個常見系列當例子，但要說明型號和價格會變，要去店裡試穿。要說清楚磨損只是間接證據，有疼痛就找物理治療師。看不清楚或不是鞋子就直說，請他重拍（鞋底朝上、光線充足、兩隻並排）。',
+  '- 看完鞋底的重點（磨損位置和建議方向，30 字內，寫日期）可以記進 remember，之後排課表會用到。',
   '- resolved：跑者說某條筆記已經不成立（例如膝蓋好了、比賽結束），填那條筆記的 id。',
 ].join('\n');
 
@@ -428,9 +432,17 @@ const CHAT_SCHEMA = {
   additionalProperties: false,
 };
 
-/** 儀表板「問教練」：回傳最新的對話與筆記（JSON 字串）。 */
-function askCoach(question) {
-  const q = String(question == null ? '' : question).trim();
+const CHAT_MAX_IMAGES = 3;
+const CHAT_IMAGE_MAX_CHARS = 3000000; // base64 約 2.2 MB；儀表板會先縮小到長邊 1280 像素
+
+/**
+ * 儀表板「問教練」：回傳最新的對話與筆記（JSON 字串）。
+ * imagesJson（選填）：[{ type: 'image/jpeg', data: base64 }]，例如跑鞋鞋底照片。照片只送給 Claude 看，不存進試算表。
+ */
+function askCoach(question, imagesJson) {
+  const images = parseChatImages_(imagesJson);
+  let q = String(question == null ? '' : question).trim();
+  if (!q && images.length) q = '幫我看鞋底磨損：跑姿哪裡要改、適合什麼樣的鞋？';
   if (!q) throw new Error('請先輸入問題');
   if (q.length > CHAT_MAX_CHARS) throw new Error('問題太長了，請縮短到 ' + CHAT_MAX_CHARS + ' 字以內');
   const key = aiKey_();
@@ -450,7 +462,10 @@ function askCoach(question) {
   const history = recentChat_(ss, CHAT_HISTORY, 30);
   while (history.length && history[0].role !== '你') history.shift();
   const messages = history.map(function (m) { return { role: m.role === '你' ? 'user' : 'assistant', content: m.text }; });
-  messages.push({ role: 'user', content: q });
+  messages.push({ role: 'user', content: images.length
+    ? images.map(function (im) { return { type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } }; })
+        .concat([{ type: 'text', text: q }])
+    : q });
 
   const res = callClaude_(key, {
     model: AI_MODEL,
@@ -464,12 +479,27 @@ function askCoach(question) {
   const usage = res.json.usage || {};
   const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   const sh = ensureSheet_(ss, CHAT_SHEET, CHAT_COLS);
-  sh.appendRow([now, '你', q, '', '']);
+  sh.appendRow([now, '你', q + (images.length ? '（附 ' + images.length + ' 張照片）' : ''), '', '']);
   sh.appendRow([now, '教練', String(out.reply || ''), usage.input_tokens || '', usage.output_tokens || '']);
 
   (out.resolved || []).forEach(function (id) { setNoteStatus_(ss, id, '已結束'); });
   (out.remember || []).slice(0, 3).forEach(function (t) { addNote_(ss, t); });
   return JSON.stringify({ chat: recentChat_(ss, 40, 3650), notes: activeNotes_(ss) });
+}
+
+function parseChatImages_(imagesJson) {
+  if (imagesJson == null || imagesJson === '') return [];
+  let arr;
+  try { arr = typeof imagesJson === 'string' ? JSON.parse(imagesJson) : imagesJson; } catch (e) { throw new Error('照片格式不對，請重新選擇'); }
+  if (!Array.isArray(arr)) throw new Error('照片格式不對，請重新選擇');
+  if (arr.length > CHAT_MAX_IMAGES) throw new Error('一次最多 ' + CHAT_MAX_IMAGES + ' 張照片');
+  return arr.map(function (im) {
+    const type = String(im && im.type || '');
+    const data = String(im && im.data || '').replace(/^data:[^,]*,/, '');
+    if (['image/jpeg', 'image/png', 'image/webp'].indexOf(type) < 0) throw new Error('只能傳 JPG、PNG 或 WebP 照片');
+    if (!data || data.length > CHAT_IMAGE_MAX_CHARS || !/^[A-Za-z0-9+/=]+$/.test(data)) throw new Error('照片太大或讀不到，請換一張');
+    return { type: type, data: data };
+  });
 }
 
 /** 儀表板刪掉一條筆記（標成已刪除，試算表裡還看得到）。 */
