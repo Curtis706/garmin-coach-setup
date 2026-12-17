@@ -44,6 +44,7 @@ function getDashboardData(full) {
   if (full !== true) trimDashData_(data, addDays_(today_(), -DASH_DAYS));
   data.advice = latestAdvice_(ss);
   data.aiReady = hasAiKey_();
+  data.tz = TZ; // 儀表板用同一個時區判斷「今天」
   data.chat = recentChat_(ss, 40, 3650);
   data.notes = activeNotes_(ss);
   return JSON.stringify(data);

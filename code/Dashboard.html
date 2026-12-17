@@ -585,6 +585,12 @@
   const median = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
   const fmt = (x, d = 0) => (x == null || !isFinite(x)) ? '–' : x.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
   const md = (d) => d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '';
+  // 「今天」照試算表設定的時區（伺服器傳來的 tz）；預覽沒有 tz 就用瀏覽器的時區
+  function todayLocal() {
+    const tz = S.data && S.data.tz;
+    try { return new Intl.DateTimeFormat('sv-SE', tz ? { timeZone: tz } : {}).format(new Date()); }
+    catch (e) { return new Intl.DateTimeFormat('sv-SE').format(new Date()); }
+  }
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // ---------- 期間 ----------
@@ -1164,7 +1170,7 @@
       el.innerHTML = head + '<p class="setup" style="margin:10px 0 0">按上面的「重新產生」，教練就會排出從今天開始 7 天、每天做什麼運動。之後每天同步完會自動更新。</p>';
       return;
     }
-    const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 台灣時間
+    const todayStr = todayLocal();
     const doneOn = (date) => {
       const feel = (x) => (x.feel || x.rpe ? `（${[x.feel ? '感覺' + x.feel : '', x.rpe ? '費力 ' + x.rpe : ''].filter(Boolean).join('、')}）` : '');
       const acts = d.runs.filter((r) => r.date === date).map((r) => `跑步 ${fmt(r.km, 1)} km${feel(r)}`)
@@ -1225,8 +1231,7 @@
 
   // ---------- 今天準備度（選填）：Garmin 個人 API 沒有訓練準備度，看手錶自己填 ----------
   const readyState = { editing: false, msg: null, justSaved: false };
-  const todayTpe = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date());
-  function todayReady() { const r = (S.data.daily || []).find((d) => d.date === todayTpe()); return r ? r.ready : null; }
+  function todayReady() { const r = (S.data.daily || []).find((d) => d.date === todayLocal()); return r ? r.ready : null; }
   function renderReady() {
     const el = $('ready'); if (!el) return;
     const v = todayReady();
@@ -1387,7 +1392,7 @@
         (chatState.pending ? '<div class="msg coach pending">教練想一下…（約 10–30 秒）</div>' : '')
       : '<div class="chat-empty">想問什麼都可以：今天身體的感覺、這週怎麼排、某次跑步怎麼看。<br>你提到的傷痛、目標比賽、可練時間，教練會記下來，之後排課表都會考慮。<br>也可以按輸入框左邊的相機，拍跑鞋鞋底給教練看跑姿和選鞋。</div>';
     log.scrollTop = log.scrollHeight;
-    const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const todayStr = todayLocal();
     $('replan-row').hidden = !(d.chat || []).some((m) => m.role === '你' && String(m.at || '').slice(0, 10) === todayStr) || chatState.busy;
     $('quick').innerHTML = (msgs.length > 4 ? [] : quickQuestions()).map((q) => `<button type="button">${esc(q)}</button>`).join('');
     $('quick').querySelectorAll('button').forEach((b) => { b.onclick = () => send(b.textContent); });

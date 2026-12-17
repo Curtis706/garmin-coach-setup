@@ -282,8 +282,21 @@ function aiKey_() {
 function cellTime_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') return { text: Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm'), ms: v.getTime() };
   const t = String(v == null ? '' : v);
-  const ms = Date.parse(t.replace(' ', 'T') + ':00+08:00');
-  return { text: t, ms: isNaN(ms) ? null : ms };
+  return { text: t, ms: localToMs_(t) };
+}
+
+/** 'yyyy-MM-dd HH:mm'（設定時區 TZ 的當地時間）→ 毫秒；不寫死時區，夏令時間也對。 */
+function localToMs_(t) {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(t).trim());
+  if (!m) return null;
+  const guess = Date.parse(m[1] + 'T' + m[2] + ':00Z');
+  if (isNaN(guess)) return null;
+  const offAt = function (ms) {
+    return Date.parse(Utilities.formatDate(new Date(ms), TZ, 'yyyy-MM-dd HH:mm:ss').replace(' ', 'T') + 'Z') - ms;
+  };
+  let ms = guess - offAt(guess);
+  ms = guess - offAt(ms); // 第二次用換算後的時間再算一次時差，跨夏令時間也準
+  return ms;
 }
 
 function runBasis_(run) { return run ? run.date + ' ' + (run.id || '') : ''; }
