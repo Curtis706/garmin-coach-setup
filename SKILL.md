@@ -11,7 +11,9 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 - 一個只有他自己看得到的網頁儀表板：AI 教練的今日建議、本週 7 天安排、數據解讀、問教練對話、我的目標、各種圖表。
 - AI 教練用 Claude API（他自己的 Anthropic 金鑰）。
 
-程式碼在這個 skill 的 `code/` 資料夾，不要改寫它，照原樣安裝。
+程式碼在這個 skill 的 `code/` 資料夾。除了時區（見下面），不要改寫它，照原樣安裝。
+
+**時區**：程式預設台灣時間。開始前先問使用者在不在台灣；不在的話，上傳前把 `Main.gs` 開頭的 `TZ = 'Asia/Taipei'` 和 `appsscript.json` 的 `"timeZone": "Asia/Taipei"` 都改成他的時區（例如 `Asia/Tokyo`、`America/New_York`），其他照原樣。之後每次更新程式都要再改一次。
 
 用台灣繁體中文、口語、短句跟使用者說話。一次只給一個步驟，等使用者說做好了再給下一步。
 
@@ -40,7 +42,9 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 
 使用者想了解系統怎麼組成時，請他用瀏覽器打開這個 skill 的 `架構圖.svg`，並用下面「系統架構」一節說明。
 
-判斷方式：你自己有沒有可以執行 shell 指令的工具。有就走路線 A，沒有就走路線 B，不用再問使用者。
+判斷方式：你能不能在**使用者自己的電腦**上執行指令（Claude Code、桌面版的 Code）。能就走路線 A。claude.ai 或聊天視窗裡的程式執行環境（雲端沙盒）**不算**：那裡沒有使用者的瀏覽器，clasp 登入不了，一律走路線 B。不用再問使用者。
+
+誰做什麼：程式上傳和部署（路線 A）由 Claude 做；放金鑰、按 Google 授權、在編輯器執行 `setup`／`testConnection`／`installTriggers`、設定目標，都由使用者在瀏覽器操作。Claude 只說明下一步，並看使用者貼回來的執行記錄文字（請他貼之前確認裡面沒有金鑰）。
 
 ---
 
@@ -50,16 +54,17 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 
 1. 檢查有沒有 Node.js：`node --version`。沒有的話請使用者到 <https://nodejs.org> 安裝 LTS 版，裝好再繼續。
 2. 檢查 clasp：`clasp --version`。沒有的話**先告訴使用者要安裝 `@google/clasp`（Google 的官方套件），等他同意**，再執行 `npm install -g @google/clasp`。
-3. 請使用者打開 <https://script.google.com/home/usersettings>，把「Google Apps Script API」切到**開啟**。
-4. 執行 `clasp login`。會打開瀏覽器，請使用者用**要放資料的那個 Google 帳號**登入並允許。告訴他：這是讓 clasp 能幫他上傳程式；登入資料存在他自己的電腦，不會給 Claude。不要讀取或顯示 clasp 的登入檔（`.clasprc.json`）。
+   Windows 如果出現「已停用指令碼執行」，之後的指令改用 `clasp.cmd`（例如 `clasp.cmd push`）。Mac 出現權限錯誤（EACCES）時不要用 sudo，請使用者改用官方安裝檔或 nvm 裝的 Node。
+3. 請使用者打開 <https://script.google.com/home/usersettings>，把「Google Apps Script API」切到**開啟**。切開後等 1–2 分鐘再繼續；之後如果出現 “User has not enabled the Apps Script API”，就是這個開關還沒生效。
+4. 請**使用者自己**在終端機輸入 `clasp login`（Claude Code 裡可以輸入 `! clasp login`），你不要代跑，因為它要等瀏覽器授權。請他用**要放資料的那個 Google 帳號**登入並允許。授權畫面會列很多權限，這是 clasp 上傳和管理 Apps Script 需要的。告訴他：登入資料存在他自己的電腦，不會給 Claude。不要讀取或顯示 clasp 的登入檔（`.clasprc.json`）。
 
 ### A2. 建立專案並上傳程式
 
-1. 在使用者的家目錄建一個工作資料夾（例如 `~/garmin-coach`），**不要**直接在 skill 資料夾裡操作。
+1. 在使用者的家目錄建一個工作資料夾（例如 `~/garmin-coach`），**不要**直接在 skill 資料夾裡操作。告訴使用者：這個資料夾請保留，之後更新程式會用到。
 2. 在這個**空的**資料夾裡建立獨立的 Apps Script 專案：
    `clasp create-script --type standalone --title "我的跑步教練"`
    （舊版 clasp 的指令是 `clasp create`。不確定就先看 `clasp --help`。）
-3. 把 skill 的 `code/` 裡所有檔案（含 `.claspignore`、`appsscript.json`）複製到這個資料夾，**覆蓋** clasp 產生的 `appsscript.json`。
+3. 把 skill 的 `code/` 裡所有檔案（含 `.claspignore`、`appsscript.json`）複製到這個資料夾，**覆蓋** clasp 產生的 `appsscript.json`。不在台灣的話，在這裡改時區（見開頭「時區」）。
 4. `clasp push --force`，應該看到 7 個檔案被上傳（6 個程式檔加 `appsscript.json`）。
 5. 告訴使用者編輯器網址：`https://script.google.com/home/projects/<scriptId>/edit`。scriptId 在工作資料夾的 `.clasp.json` 裡，只拿 scriptId，不要顯示其他東西。
 
@@ -68,8 +73,17 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 ### A3. 部署網頁儀表板
 
 1. 執行 `clasp create-deployment --description "我的跑步教練"`（舊版是 `clasp deploy`）。
-2. 從輸出拿到部署 ID，儀表板網址是 `https://script.google.com/macros/s/<部署ID>/exec`。請使用者把這個網址加到書籤或手機主畫面。
-3. 之後要更新程式：改好 `code/` → 複製到工作資料夾 → `clasp push --force` → `clasp update-deployment <部署ID> --description "..."`，網址不會變。
+2. 從輸出拿到部署 ID，儀表板網址是 `https://script.google.com/macros/s/<部署ID>/exec`。請使用者把這個網址加到書籤或手機主畫面。部署 ID 就是網址裡 `/s/` 和 `/exec` 中間那段，之後更新要用。
+
+做完 A3，接著做共同步驟的 **C4**。
+
+### A4. 之後更新到新版
+
+1. 更新 skill：在 skill 資料夾執行 `git pull`（用 zip 安裝的，請使用者重新下載最新的 zip）。
+2. 工作資料夾還在就沿用；不在了（例如換電腦）就建一個空資料夾執行 `clasp clone <scriptId>`。scriptId 在編輯器網址 `/projects/` 和 `/edit` 中間。
+3. 把新的 `code/` 複製進去（不在台灣的話再改一次時區），`clasp push --force`。
+4. `clasp list-deployments` 找到原本的部署 ID（或從儀表板網址拿），執行 `clasp update-deployment <部署ID> --description "..."`，網址不會變。
+5. 請使用者在編輯器執行一次 `dailyRun`；新版如果需要新的權限，會在這時候要求授權。
 
 ---
 
@@ -77,18 +91,22 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 
 程式碼檔案在使用者下載的這個 skill 壓縮檔裡的 `code/` 資料夾。請他先解壓縮，等一下要打開每個檔案、全選、複製。
 
+- **不要在對話裡重打程式碼**：檔案很大（`Dashboard.html` 約 1,600 行），一定要請使用者從解壓縮的檔案直接複製。
+- 開檔方法：Windows 在檔案上按右鍵 →「開啟檔案」→「記事本」；Mac 按右鍵 →「打開檔案的應用程式」→「文字編輯」。然後 Ctrl+A（Mac 是 Cmd+A）全選、複製。
+
 ### B1. 建立腳本
 
 1. 打開 <https://script.google.com>，按「新專案」。左上角把專案名稱改成「我的跑步教練」。
 2. 左側齒輪「專案設定」：
    - 勾「在編輯器中顯示『appsscript.json』資訊清單檔案」
-   - 時區選「(GMT+08:00) 台北」（不在台灣就選自己的時區）
-3. 回到左側「編輯器」（`< >` 圖示），一個一個建立檔案：
+   - 時區選「(GMT+08:00) 台北」（不在台灣就選自己的時區，下面第 4 步還要再改兩個地方）
+3. 回到左側「編輯器」（`< >` 圖示），一個一個建立檔案。每個檔案都是：先在編輯區按 Ctrl+A 全選、刪掉原本的內容（例如 `function myFunction() {}`），再貼上。新增檔案時名字不用打副檔名，Apps Script 會自己加 `.gs` 或 `.html`。
    - `appsscript.json`：整個內容換成 `code/appsscript.json`
    - 原本的 `程式碼.gs`（或 `Code.gs`）：改名為 `Main`，內容換成 `code/Main.gs`
    - 按「＋」→「指令碼」，依序新增 `Logic`、`Web`、`Coach`、`Goals`，各自貼上同名 `.gs` 檔的內容
    - 按「＋」→「HTML」，新增 `Dashboard`，貼上 `code/Dashboard.html`（檔案比較長，要確定全部複製到）
-4. 按儲存（Ctrl+S 或磁碟圖示）。左側應該有 7 個檔案：`appsscript.json`、`Main.gs`、`Logic.gs`、`Web.gs`、`Coach.gs`、`Goals.gs`、`Dashboard.html`。
+4. 不在台灣的話：把 `appsscript.json` 的 `"Asia/Taipei"` 和 `Main.gs` 開頭的 `'Asia/Taipei'` 都改成自己的時區（例如 `Asia/Tokyo`）。
+5. 按儲存（Ctrl+S 或磁碟圖示）。左側應該有 7 個檔案：`appsscript.json`、`Main.gs`、`Logic.gs`、`Web.gs`、`Coach.gs`、`Goals.gs`、`Dashboard.html`。
 
 接著做下面的「共同步驟」。等共同步驟的 C3 完成，再回來做 B2。
 
@@ -97,17 +115,21 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 1. 編輯器右上角「部署」→「新增部署作業」→ 齒輪選「網頁應用程式」。
 2. 「執行身分」選**我**，「誰可以存取」選**只有我自己**。按「部署」。
 3. 複製「網頁應用程式」網址（結尾是 `/exec`），加到書籤或手機主畫面。
-4. 之後改了程式要更新：「部署」→「管理部署作業」→ 鉛筆 → 版本選「新版本」→「部署」，網址不會變。
+4. 之後改了程式要更新：把新版檔案照 B1 第 3 步重新貼上 → 「部署」→「管理部署作業」→ 鉛筆 → 版本選「新版本」→「部署」，網址不會變。再執行一次 `dailyRun`，新版需要新權限時會在這時要求授權。
+
+做完 B2，接著做共同步驟的 **C4**。
 
 ---
 
 ## 共同步驟
 
-在編輯器執行函式的方法：上方的函式下拉選單選要的函式，按「執行」，下方會出現「執行記錄」。
+在編輯器執行函式的方法：**先點左側的 `Main.gs` 打開它**（下拉選單只列出目前打開的檔案裡的函式），再從上方的函式下拉選單選要的函式，按「執行」，編輯器下方會出現「執行記錄」。
+
+注意兩個名字很像的地方：編輯器下方的「執行**記**錄」，和試算表裡的「執行**紀**錄」**分頁**。下面說「執行記錄」是指編輯器，說「執行紀錄分頁」是指試算表。
 
 ### C1. 放 Garmin 金鑰（使用者自己做）
 
-1. 請使用者到 Garmin Connect 網頁版建立個人 API 金鑰，效期建議選 1 年，**記下到期日**。
+1. 請使用者到 Garmin Connect 網頁版建立個人 API 金鑰（步驟照 Garmin 的說明：<https://developer.garmin.com/gc-developer-program/personal/personal-api/>），效期建議選 1 年，**記下到期日**。金鑰通常只顯示一次，建立後直接貼到下一步，不要存在別的地方。
 2. 腳本左側齒輪「專案設定」→ 最下面「指令碼屬性」→「新增指令碼屬性」：
    - 屬性：`GARMIN_PERSONAL_API_KEY`
    - 值：貼上金鑰
@@ -118,16 +140,16 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 ### C2. 建立試算表並授權
 
 1. 執行 `setup`。
-2. 第一次會要求授權：選自己的 Google 帳號。出現「Google 尚未驗證這個應用程式」時，點「進階」→「前往 我的跑步教練（不安全）」→「允許」。這是他自己的腳本，所以 Google 會這樣提醒。
+2. 第一次會要求授權：選自己的 Google 帳號。出現「Google 尚未驗證這個應用程式」時，點「進階」→「前往 我的跑步教練（不安全）」→「允許」。這是他自己的腳本，所以 Google 會這樣提醒。權限清單裡有「傳送電子郵件」和「管理觸發條件」：寄信只會寄給他自己（同步失敗或金鑰快到期時），觸發條件用來每天自動同步。
 3. 執行記錄會出現 `試算表網址：https://docs.google.com/...`。打開它，Drive 裡多了一份「Garmin 運動數據」。
 4. 在試算表的「設定」分頁：
    - 「金鑰到期日」填剛剛記下的日期（yyyy-mm-dd），到期前會提醒。
    - 想抓更久以前的資料就改「補抓天數」（預設 90 天，例如今年 1/1 起就填到今天的天數）。
-   - 不在台灣的話，`Main.gs` 開頭的 `TZ = 'Asia/Taipei'` 和 `appsscript.json` 的 `timeZone` 要改成自己的時區（路線 A 由 Claude 改好再 push）。
+5. 指令碼屬性裡會自動多一個 `SPREADSHEET_ID`，這是程式記住試算表用的，不要刪。
 
 ### C3. 測試連線、開始自動同步
 
-1. 執行 `testConnection`，看試算表「執行紀錄」分頁的最後一列：
+1. 執行 `testConnection`，看編輯器的執行記錄（或試算表「執行紀錄」分頁的最後一列）：
 
    | 結果 | 下一步 |
    | --- | --- |
@@ -135,16 +157,16 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
    | 金鑰失效：換 token 被拒 | 確認指令碼屬性的名稱是 `GARMIN_PERSONAL_API_KEY`、金鑰沒貼錯、沒過期；必要時重建金鑰 |
    | 回傳網頁而不是資料，或抓資料被拒 | Garmin 擋了 Google 伺服器的連線，這套方法暫時不能用 |
 
-2. 執行 `installTriggers`。這會設定每天早上 6–7 點和晚上 23:59 左右自動同步，並立刻開始第一輪補抓。補抓會分好幾輪（每輪最多 5 分鐘），程式會自動加一個每小時補抓的觸發器，補完自動移除。執行紀錄出現「部分成功：快到 5 分鐘，已存進度」是正常的。
+2. 執行 `installTriggers`。這會設定每天早上 6–7 點和晚上 23:59 左右自動同步，並立刻開始第一輪補抓。補抓會分好幾輪（每輪最多 5 分鐘），程式會自動加一個每小時補抓的觸發器，補完自動移除。執行紀錄出現「部分成功：快到 5 分鐘，已存進度」是正常的。這時還沒放 Claude 金鑰，所以第一輪不會有 AI 建議，儀表板會顯示「AI 教練還沒開啟」，這是正常的。
 3. 回到路線 A 的 A3 或路線 B 的 B2，部署網頁儀表板。
 
 ### C4. 開啟 AI 教練（要 AI 才做，使用者自己做）
 
-1. 到 <https://console.anthropic.com> 建立 API 金鑰。
+1. 到 <https://console.anthropic.com>：先在 Settings → Billing 儲值（金額自己決定，一個月粗估幾美元），再到 API Keys 建立金鑰。
 2. 腳本「專案設定」→「指令碼屬性」→ 新增：
    - 屬性：`ANTHROPIC_API_KEY`
    - 值：貼上金鑰
-3. 打開儀表板網址。第一次打開也會要求授權，同樣選自己的帳號並允許。
+3. 打開儀表板網址。如果要求授權，同樣選自己的帳號並允許。如果瀏覽器同時登入好幾個 Google 帳號而出現「目前無法開啟檔案」，改用無痕視窗、只登入建立腳本的那個帳號再開。
 
 同樣提醒：金鑰自己貼，不要給 Claude。
 
@@ -156,7 +178,7 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
    - 每週可以練幾天、可以練的時間
    - 其他運動安排（例如「週三重訓、週六長騎 2 小時」）
    - 有跑步的話填跑步步頻目標
-2. 按「儲存」，再按「用新目標重新產生今天的建議」，大約 30 秒。
+2. 按「儲存」，再按「用新目標重新產生今天的建議」，大約 1 分鐘。
 3. 往下看「本週安排」（從今天起 7 天），以及「數據解讀」。
 4. 右下角（手機在下方正中間）的「問教練」可以直接問問題。教練會記住傷痛、比賽、可練時間這類重要的事，記住的內容在對話框下方「教練記得的事」，可以刪。
 
@@ -199,7 +221,8 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 
 - [ ] `testConnection` 成功，抓到昨天的睡眠
 - [ ] 試算表「跑步紀錄」和「每日身體」有資料，最近一次跑步的距離和平均心率和 Garmin App 一致
-- [ ] 儀表板打得開，「數據」區有圖表
+- [ ] 編輯器左側「觸發條件」（鬧鐘圖示）有 `dailyRun` 和 `eveningRun`
+- [ ] 儀表板打得開，「數據」區有圖表；手機用同一個 Google 帳號也打得開
 - [ ] （有 AI）今日建議、本週安排、問教練都能用
 - [ ] 在試算表按 Ctrl+F 搜尋金鑰的前幾個字和 `eyJ`（token 開頭），都找不到
 
@@ -211,5 +234,7 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 - **儀表板顯示「AI 教練還沒開啟」**：指令碼屬性的名稱要剛好是 `ANTHROPIC_API_KEY`。
 - **心率區間**：預設每次同步自動抓 Garmin 手錶的跑步心率區間。要自己設，在「設定」分頁的「心率區間」填 Zone 1–5 下限，例如 `104,124,145,166,186`。
 - **Google 要求重新授權**：打開腳本，手動執行一次 `dailyRun`。
+- **儀表板打不開（「目前無法開啟檔案」）**：通常是瀏覽器同時登入好幾個 Google 帳號。改用無痕視窗、只登入建立腳本的那個帳號；手機上確認 Chrome 或 Safari 登入的是同一個帳號。
+- **testConnection 說「這套方法暫時不能用」**：Garmin 擋了 Google 伺服器的連線，目前沒有替代方案，先停在這一步，過一陣子再試。
 - **想重抓或重算**：`catchUpRun` 補抓；`resetAndRecomputeAll` 從補抓天數重算全部跑步。
 - 「每日身體」或「跑步紀錄」整欄空白：執行 `exploreApi`，試算表會多一個「API探勘」分頁（只有健康數據），把那個端點的內容給 Claude，請它對照修改 `Main.gs` 的欄位對應。

@@ -18,7 +18,8 @@
 | **Garmin 個人 API 金鑰**（Garmin Personal API） | 一定要 | Garmin Connect 網頁版建立，說明：<https://developer.garmin.com/gc-developer-program/personal/personal-api/> | 效期建議選 1 年，**記下到期日** |
 | **Claude API 金鑰**（Anthropic API key） | 要 AI 教練才需要 | <https://console.anthropic.com> → API Keys | 帳號要先儲值。每天一次建議加上偶爾問問題，粗估一個月幾美元，實際看用量。這和 Claude.ai 的訂閱是分開的 |
 | 電腦 | 建議 | — | 安裝時用電腦比較順，裝好之後手機就能看儀表板 |
-| Node.js | 只有用 Claude 桌面版的 Code 讓 Claude 幫你上傳時才需要 | <https://nodejs.org>（LTS 版） | 只有聊天視窗的話不用，改成自己複製貼上程式碼 |
+| Node.js | 只有用 Claude Code 或桌面版的 Code 讓 Claude 幫你上傳時才需要 | <https://nodejs.org>（LTS 版） | 只有聊天視窗的話不用，改成自己複製貼上程式碼 |
+| Git | 只有用 `git clone` 安裝 skill 時才需要 | <https://git-scm.com> | 用 zip 安裝就不用 |
 
 ## 最重要的三件事
 
@@ -31,13 +32,23 @@
 - **claude.ai 或 Claude 桌面版的聊天**：到右邊的 [Releases](https://github.com/Curtis706/garmin-coach-setup/releases/latest) 下載 `garmin-coach-setup.zip`，在設定裡的 Skills（技能）上傳這個 zip。
 - **Claude Code 或桌面版的 Code**：
 
+  Mac／Linux：
+
   ```
   git clone https://github.com/Curtis706/garmin-coach-setup.git ~/.claude/skills/garmin-coach-setup
+  ```
+
+  Windows（PowerShell）：
+
+  ```
+  git clone https://github.com/Curtis706/garmin-coach-setup.git "$HOME\.claude\skills\garmin-coach-setup"
   ```
 
   之後有新版，進那個資料夾執行 `git pull` 就會更新。
 
 裝好後跟 Claude 說：「幫我建立 Garmin 跑步教練」。
+
+不在台灣的話，一開始就告訴 Claude 你在哪個時區，程式預設是台灣時間。
 
 已經建好教練、想換成新版程式：把新的 `code/` 裡的檔案照 SKILL.md 的步驟重新上傳到你自己的 Apps Script 專案就好，試算表和資料都不會動。
 

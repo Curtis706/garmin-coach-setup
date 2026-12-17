@@ -199,8 +199,8 @@ function testConnection() {
   } catch (err) {
     result = '失敗';
     if (err.kind === 'KEY_INVALID') msg = err.message + '：先確認指令碼屬性的金鑰沒貼錯、沒過期，必要時重建金鑰再試一次。';
-    else if (err.kind === 'BLOCKED') msg = err.message + '：Garmin 不接受 Google 那邊的連線，改用 GitHub Actions 備案。';
-    else if (err.kind === 'AUTH') msg = err.message + '：金鑰沒問題但抓資料被拒，改用 GitHub Actions 備案。';
+    else if (err.kind === 'BLOCKED') msg = err.message + '：Garmin 不接受 Google 那邊的連線，這套方法暫時不能用。';
+    else if (err.kind === 'AUTH') msg = err.message + '：金鑰沒問題但抓資料被拒，這套方法暫時不能用。';
     else msg = describeErr_(err, ctx);
   }
   msg = redact_(msg, ctx.secrets);
