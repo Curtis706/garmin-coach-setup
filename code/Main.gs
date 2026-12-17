@@ -113,6 +113,8 @@ const DAILY_COLS = [
   ['平均壓力', '0 到 100', false],
   ['步數', '整天步數', false],
   ['VO2max', 'Garmin 估計的最大攝氧量（跑步）；只有 Garmin 更新那天有值', false],
+  // Garmin 個人 API 沒有訓練準備度，只能自己在儀表板輸入；同步不會覆蓋（upsert_ 遇到空值保留舊值）
+  ['訓練準備度_手動', '手錶上的訓練準備度 1 到 100，自己在儀表板輸入；選填', false],
 ];
 
 const WEEKLY_COLS = [

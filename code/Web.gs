@@ -10,6 +10,30 @@ function doGet() {
 }
 
 /** 給網頁讀的資料：只讀試算表，不呼叫 Garmin、不含金鑰或 token。 */
+/**
+ * 儀表板「今天準備度」：把手錶上的訓練準備度記到今天那列（選填）。
+ * value 給空字串就清掉。回傳 { date, value }。
+ */
+function setReadiness(value) {
+  const raw = String(value == null ? '' : value).trim();
+  let v = '';
+  if (raw !== '') {
+    v = Number(raw);
+    if (!isFinite(v) || v !== Math.round(v) || v < 1 || v > 100) throw new Error('準備度要是 1 到 100 的整數');
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('正在同步資料，等一下再按一次');
+  try {
+    const date = today_();
+    const row = { '日期': date };
+    row['訓練準備度_手動'] = v;
+    upsert_(openSs_(), SHEET.DAILY, DAILY_COLS, '日期', [row]);
+    return JSON.stringify({ date: date, value: v === '' ? null : v });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function getDashboardData() {
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   const ss = SpreadsheetApp.openById(id);
@@ -61,7 +85,7 @@ function loadData_(ss) {
       hrv: n(r['HRV_夜間平均']), hrvLo: n(r['HRV_基準下限']), hrvHi: n(r['HRV_基準上限']), hrvStatus: s(r['HRV_狀態']),
       sleep: n(r['睡眠_小時']), deep: n(r['深眠_分']), light: n(r['淺眠_分']), rem: n(r['REM_分']), awake: n(r['清醒_分']),
       sleepScore: n(r['睡眠分數']), bbMax: n(r['身體能量_最高']), bbMin: n(r['身體能量_最低']),
-      stress: n(r['平均壓力']), steps: n(r['步數']), vo2: n(r['VO2max']),
+      stress: n(r['平均壓力']), steps: n(r['步數']), vo2: n(r['VO2max']), ready: n(r['訓練準備度_手動']),
     };
   });
 

@@ -47,6 +47,7 @@ const AI_SYSTEM = [
   '- trend.actions 是接下來 2–4 週最重要的 2–3 件事，要能照著做、能檢查：寫清楚次數或強度、用數字寫目標和期限、說看哪張圖。previousActions 裡還在進行、方向也還對的行動就沿用（同樣的說法和目標），不要每天換新目標；做到了或不適合了才換。',
   '- actionReview：逐項對照 previousActions 和它設定之後的實際數據，判斷 done／partial／missed，設定不到 5 天或數據還不夠就是 tooEarly；evidence 引用數字，並說接下來繼續、調整或換掉。沒有 previousActions 就給空陣列。',
   '- chartNotes：儀表板每張圖下面的一行解讀，key 是 pace（同心率的 Zone 2／3 配速）、low（Zone 2–3 時間比例）、dist（每週跑步距離）、cad（步頻）、dyn（跑步動態：觸地時間、移動參數比）、zone（每週心率區間分鐘）、train（每週所有運動的訓練時間）、sleep、hrv、rhr、vo2。take 說最近 4–8 週的趨勢代表什麼（引用數字），todo 說所以要怎麼做；和 trend.actions 一致。沒有數據的圖就不要寫。',
+  '- recoveryLast14Days 的 garminReadiness 是使用者自己從手錶抄來的 Garmin 訓練準備度（1–100；Garmin 分級：1–24 很低、25–49 低、50–74 中等、75–94 高、95–100 最佳）。有值時當作 Garmin 綜合判斷的重要參考，並和 HRV、睡眠、安靜心率交叉比對，矛盾時說明採信哪個；今天的值偏低就把今天的強度往下調。大多數日子會是空的，這是正常的：沒值就照 HRV、睡眠、安靜心率、身體能量判斷，不要提醒、要求或暗示使用者去填。',
   '- planReview 是過去 7 天到今天，每天原本排的課（planned，來自當時的建議）和實際做的（done）。先看有沒有照計畫：漏掉的是關鍵課（長跑、長騎、品質課）就視恢復挪到這週其他天，漏掉輕鬆課就算了，不要硬塞補回來，也不要因此加量；多做或做得比排的硬，後面要減。在 trend 或 week 的 note 裡簡短說明怎麼調整的。',
   '- feel 和 rpe 是跑者跑完在手錶上填的主觀感覺（rpe 1–10，越高越累）。和心率數據一起看：心率不高但 rpe 8 以上、或連續兩次感覺差，代表累積疲勞，接下來要減量或多休息；感覺好且恢復指標正常才加量。',
   '- coachNotes 是跑者親口告訴過你的事（傷痛、目標賽事、可練時間、偏好），排課表一定要照顧到；recentChat 是最近的對話，接得上前面說過的話。',
@@ -370,7 +371,8 @@ function coachInput_(data, today) {
     weeklyLast8: weekly.slice(-8),
     recoveryLast14Days: daily.slice(-14).map(function (d) {
       return { date: d.date, sleepH: d.sleep, sleepScore: d.sleepScore, rhr: d.rhr, rhr7: d.rhr7,
-        hrv: d.hrv, hrvBaseline: [d.hrvLo, d.hrvHi], hrvStatus: d.hrvStatus, bodyBatteryMax: d.bbMax, stress: d.stress };
+        hrv: d.hrv, hrvBaseline: [d.hrvLo, d.hrvHi], hrvStatus: d.hrvStatus, bodyBatteryMax: d.bbMax, stress: d.stress,
+        garminReadiness: d.ready };
     }),
     vo2max: { latest: vo2.length ? { date: vo2[vo2.length - 1].date, value: vo2[vo2.length - 1].vo2 } : null,
       about90DaysAgo: vo2Then ? { date: vo2Then.date, value: vo2Then.vo2 } : null },
