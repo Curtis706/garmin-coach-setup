@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的跑步教練</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f4f4f2;
+    --surface-1: #ffffff;
+    --surface-2: #f0f0ee;
+    --border: #e2e2df;
+    --text-primary: #191919;
+    --text-secondary: #5b5b58;
+    --text-tertiary: #85857f;
+    --grid: #ececea;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --other: #b5b5ae;
+    --band: rgba(37,125,224,0.12);
+    --select: rgba(25,25,25,0.06);
+    --good: #0a7d24;
+    --bad: #c0392b;
+    --warn: #a15c00;
+    --good-bg: rgba(10,125,36,.10); --bad-bg: rgba(192,57,43,.10); --warn-bg: rgba(161,92,0,.10); --neutral-bg: rgba(0,0,0,.05);
+    --z1: #84b9f3; --z2: #519ced; --z3: #257de0; --z4: #1b64be; --z5: #0f4a96;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #101010; --surface-1: #191919; --surface-2: #232323; --border: #2e2e2e;
+      --text-primary: #efefef; --text-secondary: #ababab; --text-tertiary: #858585; --grid: #2a2a2a;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --other: #6b6b66;
+      --band: rgba(51,140,237,0.18); --select: rgba(255,255,255,0.07);
+      --good: #3fbf5a; --bad: #ff6b5e; --warn: #f0b44c;
+      --good-bg: rgba(63,191,90,.14); --bad-bg: rgba(255,107,94,.14); --warn-bg: rgba(240,180,76,.14); --neutral-bg: rgba(255,255,255,.07);
+      --z1: #1757ac; --z2: #2370cd; --z3: #338ced; --z4: #6aabf1; --z5: #9dc8f7;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-0: #101010; --surface-1: #191919; --surface-2: #232323; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #ababab; --text-tertiary: #858585; --grid: #2a2a2a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --other: #6b6b66;
+    --band: rgba(51,140,237,0.18); --select: rgba(255,255,255,0.07);
+    --good: #3fbf5a; --bad: #ff6b5e; --warn: #f0b44c;
+      --good-bg: rgba(63,191,90,.14); --bad-bg: rgba(255,107,94,.14); --warn-bg: rgba(240,180,76,.14); --neutral-bg: rgba(255,255,255,.07);
+    --z1: #1757ac; --z2: #2370cd; --z3: #338ced; --z4: #6aabf1; --z5: #9dc8f7;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  html, body { margin: 0; }
+  body.viz-root {
+    background: var(--surface-0); color: var(--text-primary);
+    font: 15px/1.7 "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    letter-spacing: .01em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  }
+  a { color: var(--series-1); }
+  .sub { color: var(--text-secondary); font-size: 13px; }
+  .spacer { flex: 1; }
+  .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
+  .i.sm { width: 16px; height: 16px; vertical-align: -3px; }
+
+  /* 頂部 */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 12px 24px; }
+  .top h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .02em; line-height: 1.4; white-space: nowrap; }
+  .top .sub { font-size: 12px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs a { text-decoration: none; color: var(--text-secondary); font-size: 14px; padding: 6px 12px; border-radius: 8px; }
+  .tabs a:hover { background: var(--surface-2); }
+  .tabs a.on { color: var(--text-primary); background: var(--surface-2); font-weight: 500; }
+  .icon-btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 10px; min-height: 36px; padding: 0 12px; cursor: pointer; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+  .icon-btn:hover { background: var(--surface-2); }
+  .btn-primary { border: 0; background: var(--series-1); color: #fff; border-radius: 12px; min-height: 46px; padding: 0 18px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-primary[disabled], .icon-btn[disabled] { opacity: .55; cursor: progress; }
+  .sync-btn { border-color: var(--series-1); color: var(--series-1); font-weight: 500; }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 130px; }
+  section { margin-bottom: 44px; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 14px; }
+  .sec-head h2 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 8px; }
+  .sec-head h2 .i { color: var(--series-1); width: 22px; height: 22px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; min-width: 0; }
+
+  /* 今天：教練結論＋下次課表，旁邊問教練 */
+  .coach-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+  .today .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--text-secondary); font-size: 13px; }
+  .today .headline { font-size: 26px; line-height: 1.45; font-weight: 700; margin: 10px 0 12px; letter-spacing: .01em; }
+  .recovery { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--text-secondary); margin-bottom: 18px; }
+  .recovery .tag { margin-top: 3px; }
+  .plan { border-radius: 14px; background: var(--surface-2); padding: 18px 20px; }
+  .plan .eyebrow { font-size: 13px; color: var(--series-1); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .plan .type { font-size: 24px; font-weight: 700; margin: 2px 0; line-height: 1.4; }
+  .plan .when { font-size: 15px; color: var(--text-secondary); margin-bottom: 12px; }
+  .plan dl { display: grid; grid-template-columns: 3em 1fr; gap: 6px 12px; margin: 0 0 12px; }
+  .plan dt { color: var(--text-secondary); font-size: 14px; } .plan dd { margin: 0; }
+  .plan ol { margin: 0 0 12px; padding-left: 1.4em; } .plan li { margin: 3px 0; }
+  .plan .why { font-size: 14px; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 10px; }
+  .caution { display: flex; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); font-size: 14px; }
+  .caution .i { color: var(--warn); margin-top: 2px; }
+  .disclaimer { font-size: 12px; color: var(--text-tertiary); margin-top: 12px; }
+  .setup { font-size: 15px; color: var(--text-secondary); }
+
+  /* 本週安排 */
+  .week-card { margin-top: 20px; }
+  .week-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .week-head h2 { font-size: 18px; margin: 0; font-weight: 700; }
+  .week-head > .i { color: var(--series-1); width: 22px; height: 22px; }
+  .week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 12px; list-style: none; padding: 0; }
+  .wd { border: 1px solid var(--border); border-radius: 12px; padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--surface-1); }
+  .wd.today { border-color: var(--series-1); box-shadow: inset 0 0 0 1px var(--series-1); }
+  .wd.rest { background: var(--surface-2); }
+  .wd .dname { font-size: 12px; color: var(--text-secondary); display: flex; gap: 6px; align-items: baseline; }
+  .wd.today .dname b { color: var(--series-1); }
+  .wd .sp { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; line-height: 1.35; }
+  .wd .sp .i { color: var(--series-1); }
+  .wd.rest .sp .i { color: var(--text-tertiary); }
+  .wd .dur { font-size: 13px; color: var(--text-secondary); }
+  .wd .wnote { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+  .wd .done { font-size: 12px; color: var(--good); display: flex; align-items: center; gap: 4px; }
+  .wd .tag { align-self: flex-start; }
+
+  /* 我的目標 */
+  .goals-head { display: flex; align-items: center; gap: 8px; }
+  .goals-head h2 { font-size: 18px; margin: 0; font-weight: 700; }
+  .goals-head .i { color: var(--series-1); width: 22px; height: 22px; }
+  .goal-main { font-size: 20px; font-weight: 700; line-height: 1.5; margin: 12px 0 10px; }
+  .goal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .goal-chips span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; background: var(--surface-2); border-radius: 999px; padding: 4px 10px; }
+  .goal-line { margin: 6px 0; font-size: 14px; } .goal-line b { color: var(--text-secondary); font-weight: 500; margin-right: 8px; }
+  .goal-form { display: grid; gap: 12px; margin-top: 12px; }
+  .goal-form label { display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+  .goal-form input, .goal-form select, .goal-form textarea { font: inherit; font-size: 16px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; min-height: 42px; width: 100%; }
+  .goal-form textarea { resize: vertical; }
+  .goal-form :focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
+  .goal-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .goal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .goal-cta { margin-top: 12px; }
+
+  /* 標籤 */
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; line-height: 1; border-radius: 999px; padding: 5px 9px; white-space: nowrap; flex: none; }
+  .tag.good { color: var(--good); background: var(--good-bg); } .tag.bad { color: var(--bad); background: var(--bad-bg); }
+  .tag.watch { color: var(--warn); background: var(--warn-bg); } .tag.neutral { color: var(--text-secondary); background: var(--neutral-bg); }
+
+  /* 問教練：中間的大圓鈕＋面板 */
+  .ask-fab { position: fixed; right: 28px; bottom: 28px; z-index: 8; width: 84px; height: 84px; border-radius: 50%;
+    border: 0; background: var(--series-1); color: #fff; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .05em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    box-shadow: 0 0 0 6px var(--band), 0 10px 28px rgba(20, 90, 180, .38); transition: transform .15s ease, box-shadow .15s ease; }
+  .ask-fab .i { width: 30px; height: 30px; stroke-width: 2; }
+  .ask-fab:hover { transform: scale(1.06); box-shadow: 0 0 0 9px var(--band), 0 12px 32px rgba(20, 90, 180, .45); }
+  .ask-fab:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 4px; }
+  body.chat-open .ask-fab { z-index: 23; box-shadow: 0 0 0 6px rgba(255,255,255,.18), 0 10px 28px rgba(0,0,0,.4); }
+  .chat-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .38); }
+  .chat-backdrop[hidden], .chat-panel[hidden] { display: none; }
+  .chat-panel { position: fixed; z-index: 21; right: 28px; top: max(20px, calc(100vh - 880px)); bottom: 128px; width: min(480px, calc(100vw - 56px));
+    display: flex; flex-direction: column; overflow: hidden; padding: 18px 20px; border-radius: 22px; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+  .chat-head { display: flex; align-items: center; gap: 10px; }
+  .chat-head .badge { width: 40px; height: 40px; border-radius: 50%; background: var(--series-1); color: #fff; display: grid; place-items: center; flex: none; }
+  .chat-head h2 { font-size: 18px; margin: 0; font-weight: 700; line-height: 1.3; }
+  .chat-head .x { border: 0; background: var(--surface-2); color: var(--text-primary); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+  .chat-log { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; flex: 1; min-height: 120px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px); mask-image: linear-gradient(to bottom, transparent 0, #000 16px); margin: 14px -6px 10px; padding: 0 6px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 92%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.7; }
+  .msg.me { align-self: flex-end; background: var(--series-1); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.coach { align-self: flex-start; background: var(--surface-2); border-bottom-left-radius: 4px; }
+  .msg .at { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
+  .msg.pending { color: var(--text-secondary); }
+  .chat-empty { color: var(--text-secondary); font-size: 14px; margin: auto 0; padding: 16px 4px; }
+  .quick { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 -20px 10px; padding: 0 20px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick button { flex: none; white-space: nowrap; }
+  .quick button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+  .quick button:hover { background: var(--surface-2); }
+  .composer { display: flex; gap: 8px; align-items: flex-end; }
+  .replan-row { margin: -2px 0 10px; }
+  .replan-btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; border: 1px dashed var(--series-1); color: var(--series-1); background: transparent; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .replan-btn:hover { background: var(--surface-2); }
+  .replan-btn[disabled] { opacity: .6; cursor: progress; }
+  .composer[hidden], .quick:empty { display: none; }
+  .composer textarea { flex: 1; resize: none; overflow-y: auto; font: inherit; font-size: 16px; line-height: 1.5; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 46px; max-height: 160px; }
+  .composer textarea:focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
+  .notes { margin-top: 10px; font-size: 14px; }
+  .notes summary { cursor: pointer; color: var(--text-secondary); }
+  .notes ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .notes li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); }
+  .notes li span { flex: 1; }
+  .notes li button { border: 0; background: none; color: var(--text-tertiary); cursor: pointer; font: inherit; font-size: 13px; padding: 0 4px; }
+  .notes li button:hover { color: var(--bad); }
+  .status { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .status:empty { display: none; }
+  .err { color: var(--bad); }
+
+  /* 數據解讀 */
+  .insight-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .insight h3 { font-size: 17px; margin: 0 0 6px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .insight h3 .i { color: var(--series-1); }
+  .insight .verdict { margin: 0 0 12px; font-size: 15px; }
+  .pt { padding: 14px 0; border-top: 1px solid var(--border); }
+  .pt-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+  .pt-metric { font-weight: 700; }
+  .pt-value { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 14px; }
+  .pt-meaning { font-size: 14px; margin-top: 4px; color: var(--text-secondary); }
+  details.more > summary { list-style: none; cursor: pointer; color: var(--series-1); font-size: 14px; padding: 12px 0 0; border-top: 1px solid var(--border); }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more[open] > summary { display: none; }
+
+  /* 數據 */
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; cursor: pointer; min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 500; }
+  .seg button:focus-visible, .chip:focus-visible, th:focus-visible, tr:focus-visible, .tabs a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .kpis.minor { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 20px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .kpi .label { color: var(--text-secondary); font-size: 13px; }
+  .kpi .value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; margin-top: 2px; }
+  .kpi .value small { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 3px; }
+  .kpi .delta { font-size: 12px; color: var(--text-secondary); }
+  .kpis.minor .kpi { padding: 10px 14px; }
+  .kpis.minor .value { font-size: 20px; }
+  .delta .good { color: var(--good); } .delta .bad { color: var(--bad); }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h3 { font-size: 16px; margin: 0; font-weight: 700; }
+  .card .hint { color: var(--text-secondary); font-size: 13px; margin: 2px 0 6px; line-height: 1.6; }
+  .chart { width: 100%; height: 260px; }
+  .chart.tall { height: 340px; }
+  .chart.short { height: 170px; }
+  .sub-title { margin: 32px 0 12px; font-size: 17px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .sub-title .sub { font-weight: 400; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--text-primary); cursor: pointer; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 13px; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--surface-1); }
+  th[aria-sort="ascending"]::after { content: " ▲"; } th[aria-sort="descending"]::after { content: " ▼"; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--select); }
+  tbody tr.active { background: var(--band); }
+  .table-scroll { overflow: auto; max-height: 480px; }
+  .detail { display: grid; grid-template-columns: 280px minmax(0,1fr); gap: 20px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-content: start; }
+  .facts div { font-size: 12px; color: var(--text-secondary); }
+  .facts b { display: block; font-size: 17px; color: var(--text-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .note { font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
+  .empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+  details.weekly summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; margin: 16px 0 10px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--surface-0); z-index: 9; color: var(--text-secondary); }
+
+  .bottom-nav { display: none; }
+  .week-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 7; display: flex; align-items: center; gap: 10px;
+    background: var(--text-primary); color: var(--surface-1); border-radius: 14px; padding: 10px 10px 10px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+    font-size: 14px; max-width: calc(100% - 260px); }
+  .week-bar[hidden] { display: none; }
+  .week-bar b { font-weight: 700; }
+  .week-bar > span { flex: 1; min-width: 0; }
+  .week-bar button { border: 0; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .week-bar .go { background: var(--series-1); color: #fff; }
+  .week-bar .x { background: transparent; color: inherit; opacity: .8; }
+
+  @media (max-width: 1000px) {
+    .coach-top { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    body.viz-root { font-size: 16px; }
+    html { scroll-padding-top: 60px; }
+    .top-in { padding: 10px 16px; }
+    .tabs, .top .sub, #theme .lbl { display: none; }
+    .top-in { gap: 8px; }
+    .wrap { padding: 16px 12px calc(104px + env(safe-area-inset-bottom)); }
+    section { margin-bottom: 32px; }
+    .card { padding: 16px; border-radius: 14px; }
+    .today .headline { font-size: 22px; }
+    .plan { padding: 16px; }
+    .plan .type { font-size: 22px; }
+    .insight-grid, .grid { grid-template-columns: 1fr; }
+    .grid { gap: 12px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .kpis.minor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi { padding: 12px 14px; }
+    .kpi .value { font-size: 24px; }
+    .kpis.minor .kpi { padding: 8px 10px; }
+    .kpis.minor .value { font-size: 18px; }
+    .kpis.minor .delta { display: none; }
+    .sec-head .seg { width: 100%; }
+    .sec-head .seg button { flex: 1; padding: 5px 2px; }
+    .chart { height: 230px; } .chart.tall { height: 280px; } .chart.short { height: 150px; }
+    th.opt, td.opt, td .sub { display: none; }
+    th, td { padding: 10px 5px; }
+    .detail { grid-template-columns: 1fr; }
+    .msg { max-width: 94%; }
+    .week-bar { left: 10px; right: 10px; transform: none; max-width: none; bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 13px; padding: 8px 8px 8px 12px; gap: 6px; }
+    .bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface-1); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+    .bottom-nav a { flex: 1; text-align: center; text-decoration: none; color: var(--text-secondary); font-size: 12px; padding: 7px 0 9px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .bottom-nav a .i { width: 22px; height: 22px; margin-bottom: 1px; }
+    .bottom-nav a.on { color: var(--series-1); font-weight: 500; }
+    .bottom-nav .gap { flex: 0 0 84px; }
+    .ask-fab { width: 70px; height: 70px; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 12px; }
+    .ask-fab:hover { transform: translateX(-50%); }
+    .ask-fab .i { width: 26px; height: 26px; }
+    .chat-panel { left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); bottom: calc(92px + env(safe-area-inset-bottom)); transform: none; width: auto; border-radius: 18px; padding: 12px 14px; }
+    body.chat-open .bottom-nav { z-index: 22; }
+    .goal-form .row2 { grid-template-columns: 1fr; }
+    .chat-head .sub { display: none; }
+    .chat-head .badge { width: 34px; height: 34px; }
+    .chat-log { margin-top: 8px; }
+    .quick { margin: 0 -14px 8px; padding: 0 14px; }
+    .quick button { padding: 6px 11px; }
+    .notes { margin-top: 6px; }
+    .week-days { grid-template-columns: 1fr; gap: 6px; }
+    .wd { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 12px; }
+    .wd .dname { grid-row: 1 / span 3; flex-direction: column; gap: 0; font-size: 12px; align-items: flex-start; }
+    .wd .dname b { font-size: 15px; color: var(--text-primary); }
+    .wd .sp { grid-column: 2; } .wd .tag { grid-column: 3; grid-row: 1; }
+    .wd .dur, .wd .wnote, .wd .done { grid-column: 2 / span 2; }
+  }
+</style>
+</head>
+<body class="viz-root">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M5 21l4-6 3 2 1-5"/><path d="M7 11l3-3 4 1 2 3 3 1"/><path d="M13 12l3 4v5"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L15 22l-4-9-9-4Z"/><path d="M22 2L11 13"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+  <symbol id="i-swim" viewBox="0 0 24 24"><path d="M2 18c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/><path d="M2 13c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0" opacity=".55"/><circle cx="17" cy="5.5" r="1.8"/><path d="M5 10l5-4 3 3 3-1"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.8"/><path d="M10 21l2-6 3 3v3M8 12l2-4 4 1 2 3M12 15l-1-5"/></symbol>
+  <symbol id="i-footprints" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></symbol>
+</svg>
+<div id="loading">讀取資料中…</div>
+<div class="week-bar" id="week-bar" role="status" hidden></div>
+<header class="top">
+  <div class="top-in">
+    <div><h1>我的跑步教練</h1><div class="sub" id="updated"></div></div>
+    <div class="spacer"></div>
+    <nav class="tabs" aria-label="段落">
+      <a href="#today">今天</a><a href="#insight">解讀</a><a href="#data">數據</a>
+    </nav>
+    <button class="icon-btn sync-btn" id="sync-btn" title="立刻向 Garmin 抓最新資料，再用最新的睡眠和 HRV 更新建議">立即同步</button>
+    <button class="icon-btn" id="theme" title="切換深淺色" aria-label="切換深淺色">自動</button>
+  </div>
+</header>
+<main class="wrap">
+  <section id="today" aria-label="今天">
+    <div class="coach-top">
+      <div class="card today" id="coach" aria-live="polite"></div>
+      <div class="card goals" id="goals" aria-label="我的目標"></div>
+    </div>
+    <div class="card week-card" id="week" aria-label="本週安排"></div>
+  </section>
+
+  <section id="insight" aria-label="數據解讀">
+    <div class="sec-head"><h2><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg>數據解讀</h2><span class="sub" id="insight-sub"></span></div>
+    <div class="insight-grid" id="insight-body"></div>
+  </section>
+
+  <section id="data" aria-label="數據">
+    <div class="sec-head">
+      <h2><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>數據</h2><span class="sub">小技巧：在每週圖表上點某一週，就能看那週的摘要和跑步紀錄；再點一次取消</span>
+      <div class="spacer"></div>
+      <div class="seg" role="group" aria-label="期間" id="range">
+        <button data-range="4w">4 週</button>
+        <button data-range="12w" aria-pressed="true">12 週</button>
+        <button data-range="26w">半年</button>
+        <button data-range="ytd">今年</button>
+        <button data-range="all">全部</button>
+      </div>
+    </div>
+    <div class="kpis" id="kpis" aria-label="期間摘要"></div>
+    <div class="kpis minor" id="kpis2" aria-label="其他指標"></div>
+
+    <div class="grid">
+      <div class="card wide">
+        <h3>同樣心率區間的配速（Zone 2／Zone 3）</h3>
+        <div class="hint" id="pace-hint">最重要的進步指標：線往上＝同樣心率跑得更快。</div>
+        <div class="chart tall" id="c-pace" role="img" aria-label="每週 Zone 2 和 Zone 3 配速"></div>
+      </div>
+      <div class="card">
+        <h3>Zone 2–3 的時間比例</h3>
+        <div class="hint">跑步時有沒有控制好強度：Zone 2–3 越多越好，高於 Zone 3 越少越好。</div>
+        <div class="chart" id="c-low" role="img" aria-label="每週 Zone 2 到 3 時間比例"></div>
+      </div>
+      <div class="card">
+        <h3>每週距離</h3>
+        <div class="hint">每週增加不要超過約 10%。</div>
+        <div class="chart" id="c-dist" role="img" aria-label="每週距離"></div>
+      </div>
+      <div class="card">
+        <h3>步頻</h3>
+        <div class="hint" id="cad-hint">跑步段只算跑的時間；Garmin 平均含走路。</div>
+        <div class="chart" id="c-cad" role="img" aria-label="每週步頻"></div>
+      </div>
+      <div class="card">
+        <h3>每週心率區間時間</h3>
+        <div class="hint">跑步的分鐘數；顏色越深心率越高。</div>
+        <div class="chart" id="c-zone" role="img" aria-label="每週心率區間"></div>
+      </div>
+      <div class="card wide">
+        <h3>每週訓練時間（所有運動）</h3>
+        <div class="hint">小時。跑步以外的運動也會累積疲勞，教練排課表時會一起看。</div>
+        <div class="chart" id="c-train" role="img" aria-label="每週各運動訓練時間"></div>
+      </div>
+    </div>
+
+    <div class="sub-title">睡眠與恢復 <span class="sub">睡不好或 HRV 掉下來的那幾天，配速變慢是正常的</span></div>
+    <div class="grid">
+      <div class="card">
+        <h3>睡眠時數</h3>
+        <div class="chart short" id="c-sleep" role="img" aria-label="每日睡眠時數"></div>
+      </div>
+      <div class="card">
+        <h3>HRV 夜間平均</h3>
+        <div class="hint">淡色帶＝你的個人基準範圍。</div>
+        <div class="chart short" id="c-hrv" role="img" aria-label="每日HRV"></div>
+      </div>
+      <div class="card">
+        <h3>安靜心率</h3>
+        <div class="chart short" id="c-rhr" role="img" aria-label="每日安靜心率"></div>
+      </div>
+      <div class="card">
+        <h3>VO2max</h3>
+        <div class="hint">Garmin 的估計，幾週才看得出變化。</div>
+        <div class="chart short" id="c-vo2" role="img" aria-label="VO2max 變化"></div>
+      </div>
+    </div>
+
+    <div class="sub-title">跑步紀錄 <span id="week-chip"></span></div>
+    <div class="card">
+      <div class="table-scroll"><table id="runs"></table></div>
+      <div class="note">點一列看那次跑步的細節；點欄名排序。</div>
+    </div>
+
+    <div class="card" id="detail-card" style="margin-top:12px; display:none">
+      <h3 id="detail-title"></h3>
+      <div class="detail" style="margin-top:12px">
+        <div class="facts" id="facts"></div>
+        <div><div class="chart" id="c-run-zone" role="img" aria-label="這次跑步的心率區間"></div></div>
+      </div>
+      <div class="note" id="detail-note"></div>
+    </div>
+
+    <div class="sub-title">其他運動 <span id="others-chip"></span></div>
+    <div class="card" id="others-card">
+      <div class="table-scroll"><table id="others"></table></div>
+    </div>
+
+    <details class="weekly">
+      <summary>顯示每週數據表</summary>
+      <div class="card"><div class="table-scroll"><table id="weekly-table"></table></div></div>
+    </details>
+  </section>
+</main>
+<nav class="bottom-nav" aria-label="段落">
+  <a href="#today"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>今天</a>
+  <a href="#insight"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg>解讀</a>
+  <span class="gap" aria-hidden="true"></span>
+  <a href="#data"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>數據</a>
+  <a href="#goals"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>目標</a>
+</nav>
+<button type="button" class="ask-fab" id="ask-fab" aria-haspopup="dialog" aria-controls="ask" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>問教練</button>
+<div class="chat-backdrop" id="chat-backdrop" hidden></div>
+<div class="card chat-panel" id="ask" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden>
+  <div class="chat-head">
+    <span class="badge"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg></span>
+    <div><h2 id="ask-title">問教練</h2><div class="sub">會看你的數據、目標和今天的建議，也會記住你說的重要事情</div></div>
+    <div class="spacer"></div>
+    <button type="button" class="x" id="chat-close" aria-label="關閉"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <div class="replan-row" id="replan-row" hidden>
+    <button type="button" class="replan-btn" id="replan-btn"><svg class="i sm" aria-hidden="true"><use href="#i-calendar"/></svg>依剛剛說的重排本週</button>
+  </div>
+  <form class="composer" id="chat-form">
+    <textarea id="chat-input" rows="1" maxlength="600" placeholder="例如：今天還要跑嗎？" aria-label="問教練"></textarea>
+    <button class="btn-primary" type="submit" id="chat-send" aria-label="送出"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+  </form>
+  <div class="status" id="chat-status"></div>
+  <details class="notes" id="notes"></details>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const S = { data: null, range: '12w', week: null, runId: null, sort: { key: 'date', dir: -1 }, themeMode: 'auto' };
+  const charts = {};
+  const SPORTS = ['跑步', '騎車', '游泳', '體能訓練', '走路健行', '其他'];
+  const SPORT_COLOR = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--other'];
+  const sportColor = (g) => css(SPORT_COLOR[Math.max(0, SPORTS.indexOf(g))] || '--other');
+  // Garmin 心率區間（bpm）：Z1 <124、Z2 124–144 …
+  const zoneRange = (i) => { const z = (S.data.settings.zones || [])[i]; if (!z) return ''; return z.from == null ? `<${z.to + 1}` : z.to == null ? `≥${z.from}` : `${z.from}–${z.to}`; };
+  const zoneNames = () => [0, 1, 2, 3, 4].map((i) => `Z${i + 1} ${zoneRange(i)}`);
+
+  // ---------- 工具 ----------
+  const icon = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const $ = (id) => document.getElementById(id);
+  const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  const paceSec = (t) => { if (!t) return null; const m = String(t).match(/^(\d+):(\d{2})$/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const fmtPace = (s) => (s == null || !isFinite(s)) ? '–' : Math.floor(Math.round(s) / 60) + ':' + String(Math.round(s) % 60).padStart(2, '0');
+  const addDays = (d, n) => { const p = d.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); };
+  const monday = (d) => { const p = d.split('-').map(Number); const w = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay(); return addDays(d, -((w + 6) % 7)); };
+  const sum = (a) => a.reduce((s, x) => s + (x || 0), 0);
+  const mean = (a) => { const v = a.filter((x) => x != null && isFinite(x)); return v.length ? sum(v) / v.length : null; };
+  const median = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); if (!v.length) return null; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const fmt = (x, d = 0) => (x == null || !isFinite(x)) ? '–' : x.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const md = (d) => d ? (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) : '';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- 期間 ----------
+  function rangeBounds() {
+    const d = S.data;
+    const all = d.daily.map((r) => r.date).concat(d.runs.map((r) => r.date)).sort();
+    const end = all[all.length - 1] || new Date().toISOString().slice(0, 10);
+    const first = all[0] || end;
+    let start;
+    if (S.range === '4w') start = monday(addDays(end, -27));
+    else if (S.range === '12w') start = monday(addDays(end, -83));
+    else if (S.range === '26w') start = monday(addDays(end, -181));
+    else if (S.range === 'ytd') start = end.slice(0, 4) + '-01-01';
+    else start = first;
+    if (start < first) start = first;
+    const len = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
+    return { start, end, prevStart: addDays(start, -len), prevEnd: addDays(start, -1) };
+  }
+  function weeksBetween(start, end) {
+    const out = []; for (let w = monday(start); w <= end; w = addDays(w, 7)) out.push(w); return out;
+  }
+
+  // ---------- 衍生：從跑步紀錄算每週數字（試算表的每週彙整只有已存的週） ----------
+  function weeklyFromRuns(runs, others, weeks) {
+    const sheetWeek = Object.fromEntries(S.data.weekly.map((w) => [w.week, w]));
+    return weeks.map((w) => {
+      const rs = runs.filter((r) => monday(r.date) === w);
+      const os = others.filter((r) => monday(r.date) === w);
+      const zones = [0, 1, 2, 3, 4].map((i) => sum(rs.map((r) => r.zones[i])));
+      const hrMin = sum(zones);
+      const sw = sheetWeek[w] || {};
+      const bySport = { '跑步': sum(rs.map((r) => r.min)) };
+      os.forEach((o) => { bySport[o.group] = (bySport[o.group] || 0) + (o.min || 0); });
+      return {
+        week: w, runs: rs, others: os, count: rs.length,
+        km: rs.length ? sum(rs.map((r) => r.km)) : 0,
+        z23Pct: hrMin ? (zones[1] + zones[2]) / hrMin * 100 : null,
+        hiPct: hrMin ? (zones[3] + zones[4]) / hrMin * 100 : null,
+        z2: paceSec(sw.z2Pace) ?? median(rs.map((r) => paceSec(r.z2Pace))),
+        z3: paceSec(sw.z3Pace) ?? median(rs.map((r) => paceSec(r.z3Pace))),
+        cadRun: mean(rs.map((r) => r.cadRun)),
+        cadGarmin: mean(rs.map((r) => r.cadGarmin)),
+        zones, bySport,
+        otherMin: sum(os.map((o) => o.min)),
+        trainMin: sum(Object.values(bySport)),
+        load: sum(rs.map((r) => r.load)) + sum(os.map((o) => o.load)),
+      };
+    });
+  }
+
+  // ---------- 主繪圖 ----------
+  function render() {
+    const d = S.data;
+    const b = rangeBounds();
+    const runs = d.runs.filter((r) => r.date >= b.start && r.date <= b.end);
+    const prevRuns = d.runs.filter((r) => r.date >= b.prevStart && r.date <= b.prevEnd);
+    const daily = d.daily.filter((r) => r.date >= b.start && r.date <= b.end);
+    const prevDaily = d.daily.filter((r) => r.date >= b.prevStart && r.date <= b.prevEnd);
+    const others = (d.others || []).filter((r) => r.date >= b.start && r.date <= b.end);
+    const prevOthers = (d.others || []).filter((r) => r.date >= b.prevStart && r.date <= b.prevEnd);
+    const weeks = weeksBetween(b.start, b.end);
+    const W = weeklyFromRuns(runs, others, weeks);
+    if (S.week && weeks.indexOf(S.week) < 0) S.week = null;
+
+    renderKpis(runs, prevRuns, daily, prevDaily, others, prevOthers);
+    renderWeekly(W);
+    renderDaily(daily);
+    renderTable(runs);
+    renderOthers(others);
+    renderWeeklyTable(W, daily);
+    renderDetail();
+    renderWeekBar(W);
+  }
+
+  function renderWeekBar(W) {
+    const bar = $('week-bar'), w = S.week && W.find((x) => x.week === S.week);
+    if (!w) { bar.hidden = true; return; }
+    const parts = [];
+    if (w.count) parts.push(`跑 ${w.count} 次・${fmt(w.km, 1)} km・Z2–3 ${fmt(w.z23Pct, 0)}%`);
+    if (w.others.length) parts.push(`其他 ${w.others.length} 次・${fmt(w.otherMin / 60, 1)} 小時`);
+    const info = parts.join('｜') || '這週沒有運動紀錄';
+    bar.innerHTML = `<span><b>${md(w.week)}–${md(addDays(w.week, 6))}</b>　${info}</span>` +
+      (parts.length ? '<button type="button" class="go">看紀錄</button>' : '') + '<button type="button" class="x" aria-label="取消選擇">✕</button>';
+    bar.hidden = false;
+    const go = bar.querySelector('.go');
+    if (go) go.onclick = () => { const t = w.count ? $('runs') : $('others'); window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); };
+    bar.querySelector('.x').onclick = () => { S.week = null; render(); };
+  }
+
+  function kpi(label, value, unit, cur, prev, betterLower, deltaFmt) {
+    let delta = '前期無資料';
+    if (cur != null && prev != null && isFinite(cur) && isFinite(prev)) {
+      const diff = cur - prev;
+      if (Math.abs(diff) < 1e-9) delta = '與前期持平';
+      else {
+        const good = betterLower == null ? null : (betterLower ? diff < 0 : diff > 0);
+        const cls = good == null ? '' : (good ? 'good' : 'bad');
+        const arrow = diff > 0 ? '▲' : '▼';
+        const word = good == null ? '' : (good ? '進步' : '退步');
+        delta = `<span class="${cls}">${arrow} ${deltaFmt(Math.abs(diff))} ${word}</span> 比前期`;
+      }
+    }
+    return `<div class="kpi"><div class="label">${label}</div><div class="value">${value}<small>${unit}</small></div><div class="delta">${delta}</div></div>`;
+  }
+
+  function renderKpis(runs, prev, daily, prevDaily, others, prevOthers) {
+    const km = sum(runs.map((r) => r.km)), pkm = prev.length ? sum(prev.map((r) => r.km)) : null;
+    const z23 = (rs) => { const z = [0, 1, 2, 3, 4].map((i) => sum(rs.map((r) => r.zones[i]))); const t = sum(z); return t ? (z[1] + z[2]) / t * 100 : null; };
+    const z2 = (rs) => median(rs.map((r) => paceSec(r.z2Pace)));
+    const train = (rs, os) => (rs.length || os.length) ? (sum(rs.map((r) => r.min)) + sum(os.map((o) => o.min))) / 60 : null;
+    const cad = (rs) => mean(rs.map((r) => r.cadRun));
+    const rhr = (ds) => mean(ds.map((r) => r.rhr));
+    const hrv = (ds) => mean(ds.map((r) => r.hrv));
+    const sleep = (ds) => mean(ds.map((r) => r.sleep));
+    // VO2max 不是每天都有：取期間內最後一個值，和前一期最後一個值比
+    const lastVo2 = (ds) => { for (let i = ds.length - 1; i >= 0; i--) if (ds[i].vo2 != null) return ds[i].vo2; return null; };
+    $('kpis').innerHTML = [
+      kpi('Zone 2 配速', fmtPace(z2(runs)), '/km', z2(runs), z2(prev), true, (x) => fmtPace(x)),
+      kpi('Zone 2–3 比例', fmt(z23(runs), 0), '%', z23(runs), z23(prev), false, (x) => fmt(x, 0) + ' 點'),
+      kpi('跑步距離', fmt(km, 1), 'km', km, pkm, null, (x) => fmt(x, 1) + ' km'),
+      kpi('訓練時間', fmt(train(runs, others), 1), '小時', train(runs, others), train(prev, prevOthers), null, (x) => fmt(x, 1) + ' 小時'),
+    ].join('');
+    $('kpis2').innerHTML = [
+      kpi('平均睡眠', fmt(sleep(daily), 1), '小時', sleep(daily), sleep(prevDaily), false, (x) => fmt(x, 1) + ' 小時'),
+      kpi('跑步段步頻', fmt(cad(runs)), 'spm', cad(runs), cad(prev), false, (x) => fmt(x) + ' spm'),
+      kpi('安靜心率', fmt(rhr(daily), 1), 'bpm', rhr(daily), rhr(prevDaily), true, (x) => fmt(x, 1)),
+      kpi('HRV', fmt(hrv(daily)), 'ms', hrv(daily), hrv(prevDaily), false, (x) => fmt(x) + ' ms'),
+      kpi('VO2max', fmt(lastVo2(daily), 1), '', lastVo2(daily), lastVo2(prevDaily), false, (x) => fmt(x, 1)),
+    ].join('');
+  }
+
+  function baseOption(cats) {
+    const text2 = css('--text-secondary'), grid = css('--grid'), text1 = css('--text-primary'), surf = css('--surface-1');
+    const narrow = window.innerWidth < 720;
+    return {
+      animationDuration: 400,
+      textStyle: { fontFamily: getComputedStyle(document.body).fontFamily, color: text2 },
+      grid: narrow ? { left: 40, right: 8, top: 34, bottom: 28 } : { left: 48, right: 18, top: 30, bottom: 54 },
+      tooltip: {
+        trigger: 'axis', confine: true, backgroundColor: surf, borderColor: css('--border'),
+        textStyle: { color: text1, fontSize: 13 }, axisPointer: { type: 'line', lineStyle: { color: text2, type: 'dashed' } },
+      },
+      xAxis: {
+        type: 'category', data: cats, boundaryGap: true,
+        axisLine: { lineStyle: { color: grid } }, axisTick: { show: false },
+        axisLabel: { color: text2, formatter: md, hideOverlap: true, fontSize: 12 },
+      },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: grid } }, axisLabel: { color: text2 }, nameTextStyle: { color: text2 } },
+      dataZoom: [
+        { type: 'inside', zoomOnMouseWheel: 'shift', moveOnMouseWheel: false },
+        { type: 'slider', show: !narrow, height: 16, bottom: 6, borderColor: 'transparent', backgroundColor: css('--surface-2'),
+          fillerColor: css('--band'), dataBackground: { lineStyle: { color: grid }, areaStyle: { color: grid } },
+          handleStyle: { color: css('--series-1') }, moveHandleStyle: { color: css('--series-1') }, textStyle: { color: text2 }, labelFormatter: '' },
+      ],
+    };
+  }
+
+  function weekMarkArea() {
+    if (!S.week) return undefined;
+    return { silent: true, itemStyle: { color: css('--select') }, data: [[{ xAxis: S.week }, { xAxis: S.week }]] };
+  }
+
+  function chart(id, group) {
+    if (!charts[id]) {
+      charts[id] = echarts.init($(id), null, { renderer: 'canvas' });
+      if (group) charts[id].group = group;
+    }
+    return charts[id];
+  }
+
+  // 用瀏覽器自己的 click（手機點一下也會觸發；ECharts 的 zr click 在觸控裝置上收不到）
+  function onWeekClick(c, weeks) {
+    const dom = c.getDom();
+    if (dom._weekClick) dom.removeEventListener('click', dom._weekClick);
+    dom._weekClick = (e) => {
+      const r = dom.getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top];
+      if (!c.containPixel('grid', pt)) return;
+      const idx = c.convertFromPixel({ seriesIndex: 0 }, pt);
+      const w = weeks[Math.round(Array.isArray(idx) ? idx[0] : idx)];
+      if (!w) return;
+      S.week = S.week === w ? null : w;
+      render();
+    };
+    dom.addEventListener('click', dom._weekClick);
+  }
+
+
+  function renderWeekly(W) {
+    const weeks = W.map((w) => w.week);
+    const s1 = css('--series-1'), s2 = css('--series-2'), text2 = css('--text-secondary');
+
+    // 1. 區間配速（Zone 2、Zone 3）
+    const st = S.data.settings || {};
+    $('pace-hint').textContent = `最重要的進步指標：線往上＝同樣心率跑得更快。Zone 2 是 ${zoneRange(1)}、Zone 3 是 ${zoneRange(2)} bpm` +
+      (st.zoneSource === 'Garmin' ? '（取自你的 Garmin 手錶）' : `（${st.zoneSource || ''}）`) + '。';
+    const pace = chart('c-pace', 'weekly');
+    const vals = W.flatMap((w) => [w.z2, w.z3]).filter((x) => x);
+    const o = baseOption(weeks);
+    o.legend = { top: 0, left: 0, textStyle: { color: text2 }, itemWidth: 14, data: ['Zone 2', 'Zone 3', '有跑、沒有區間配速'] };
+    // 刻度取整數的 15/30/60 秒，上下界對齊刻度，標籤才不會疊在一起
+    const vMin = vals.length ? Math.min(...vals) : 420, vMax = vals.length ? Math.max(...vals) : 600;
+    const step = (vMax - vMin) > 240 ? 60 : (vMax - vMin) > 90 ? 30 : 15;
+    o.yAxis = Object.assign(o.yAxis, {
+      inverse: true, interval: step, axisLabel: { color: text2, formatter: fmtPace },
+      min: Math.floor((vMin - step / 2) / step) * step, max: Math.ceil((vMax + step / 2) / step) * step,
+    });
+    o.tooltip.formatter = (ps) => {
+      const w = ps[0].axisValue; const ww = W.find((x) => x.week === w);
+      let h = `<b>${md(w)} 那週</b><br>`;
+      if (!ww || !ww.count) return h + '<span style="opacity:.7">這週沒有跑步</span>';
+      h += `Zone 2：<b>${fmtPace(ww.z2)}</b>　Zone 3：<b>${fmtPace(ww.z3)}</b> /km<br>`;
+      ww.runs.forEach((r) => { h += `${md(r.date)} ${esc(r.km)} km：Z2 ${esc(r.z2Pace || '–')}・Z3 ${esc(r.z3Pace || '–')}<br>`; });
+      if (!ww.z2 && !ww.z3) h += '<span style="opacity:.75">扣掉前 10 分鐘熱身後，心率沒有在 Zone 2 或 Zone 3<br>停留滿 3 分鐘，所以算不出區間配速</span>';
+      return h;
+    };
+    const line = (name, data, color, extra) => Object.assign({ name, type: 'line', data, connectNulls: true, symbol: 'circle', symbolSize: 9,
+      lineStyle: { width: 2, color }, itemStyle: { color, borderColor: css('--surface-1'), borderWidth: 2 } }, extra || {});
+    o.series = [
+      line('Zone 2', W.map((w) => w.z2), s1, { markArea: weekMarkArea() }),
+      line('Zone 3', W.map((w) => w.z3), s2),
+      { name: '有跑、沒有區間配速', type: 'scatter', symbol: 'emptyCircle', symbolSize: 9,
+        data: W.filter((w) => w.count && !w.z2 && !w.z3).map((w) => [w.week, o.yAxis.max]), itemStyle: { color: text2 }, z: 1 },
+    ];
+    if (!vals.length) {
+      o.graphic = [{ type: 'text', left: 'center', top: 'middle', style: { text: '這段期間沒有在 Zone 2 或 Zone 3 持續 3 分鐘以上的跑步', fill: text2, fontSize: 13 } }];
+    }
+    pace.setOption(o, true);
+    onWeekClick(pace, weeks);
+
+    // 2. 每週距離
+    const dist = chart('c-dist', 'weekly');
+    const od = baseOption(weeks);
+    od.yAxis.name = 'km';
+    od.tooltip.formatter = (ps) => { const w = W[ps[0].dataIndex]; return `<b>${md(w.week)} 那週</b><br>${fmt(w.km, 1)} km・${w.count} 次`; };
+    od.series = [{ type: 'bar', data: W.map((w) => ({ value: +w.km.toFixed(2), itemStyle: { color: s1, opacity: S.week && S.week !== w.week ? 0.35 : 1 } })),
+      barMaxWidth: 22, itemStyle: { borderRadius: [4, 4, 0, 0] } }];
+    dist.setOption(od, true);
+    onWeekClick(dist, weeks);
+
+    // 3. Zone 2–3 比例
+    const low = chart('c-low', 'weekly');
+    const ol = baseOption(weeks);
+    ol.legend = { top: 0, left: 0, textStyle: { color: text2 }, itemWidth: 14 };
+    ol.yAxis = Object.assign(ol.yAxis, { min: 0, max: 100, axisLabel: { color: text2, formatter: '{value}%' } });
+    ol.tooltip.formatter = (ps) => { const w = W[ps[0].dataIndex]; return `<b>${md(w.week)} 那週</b><br>Zone 2–3（${zoneRange(1).split('–')[0]}–${zoneRange(2).split('–')[1]}）：${fmt(w.z23Pct, 0)}%<br>高於 Zone 3：${fmt(w.hiPct, 0)}%`; };
+    ol.series = [
+      { name: 'Zone 2–3', type: 'line', data: W.map((w) => w.z23Pct == null ? null : +w.z23Pct.toFixed(1)), connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2, color: s1 }, itemStyle: { color: s1, borderColor: css('--surface-1'), borderWidth: 2 },
+        areaStyle: { color: css('--band') }, markArea: weekMarkArea() },
+      { name: '高於 Zone 3', type: 'line', data: W.map((w) => w.hiPct == null ? null : +w.hiPct.toFixed(1)), connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2, color: s2 }, itemStyle: { color: s2, borderColor: css('--surface-1'), borderWidth: 2 } },
+    ];
+    low.setOption(ol, true);
+    onWeekClick(low, weeks);
+
+    // 4. 步頻
+    const cad = chart('c-cad', 'weekly');
+    const oc = baseOption(weeks);
+    const cadVals = W.flatMap((w) => [w.cadRun, w.cadGarmin]).filter((x) => x);
+    oc.legend = { top: 0, left: 0, textStyle: { color: text2 }, itemWidth: 14 };
+    const tgt = S.data.settings.cadenceTarget || 160;
+    $('cad-hint').textContent = `跑步段只算跑的時間；Garmin 平均含走路。目標 ${tgt}（在「我的目標」改）。`;
+    const cLo = Math.min(tgt, ...(cadVals.length ? cadVals : [150])), cHi = Math.max(tgt, ...(cadVals.length ? cadVals : [170]));
+    const cStep = cHi - cLo > 40 ? 10 : 5;
+    oc.yAxis = Object.assign(oc.yAxis, { interval: cStep, min: Math.floor((cLo - 3) / cStep) * cStep, max: Math.ceil((cHi + 3) / cStep) * cStep });
+    oc.tooltip.formatter = (ps) => { const w = W[ps[0].dataIndex]; return `<b>${md(w.week)} 那週</b><br>跑步段：${fmt(w.cadRun)} spm<br>Garmin 平均：${fmt(w.cadGarmin)} spm<br>目標：${tgt}`; };
+    oc.series = [
+      { name: '跑步段步頻', type: 'line', data: W.map((w) => w.cadRun == null ? null : Math.round(w.cadRun)), connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2, color: s1 }, itemStyle: { color: s1, borderColor: css('--surface-1'), borderWidth: 2 }, markArea: weekMarkArea(),
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: text2, type: 'dashed', width: 1 }, label: { color: text2, formatter: '目標 ' + tgt, position: 'insideEndTop' }, data: [{ yAxis: tgt }] } },
+      { name: 'Garmin 平均（含走路）', type: 'line', data: W.map((w) => w.cadGarmin == null ? null : Math.round(w.cadGarmin)), connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2, color: s2 }, itemStyle: { color: s2, borderColor: css('--surface-1'), borderWidth: 2 } },
+    ];
+    if (!cadVals.length) oc.graphic = [{ type: 'text', left: 'center', top: 'middle', style: { text: '這段期間沒有跑步', fill: text2 } }];
+    cad.setOption(oc, true);
+    onWeekClick(cad, weeks);
+
+    // 5. 心率區間
+    const zone = chart('c-zone', 'weekly');
+    const oz = baseOption(weeks);
+    const zc = ['--z1', '--z2', '--z3', '--z4', '--z5'].map(css);
+    oz.legend = { top: 0, left: 0, textStyle: { color: text2, fontSize: 11 }, itemWidth: 10, itemHeight: 8, itemGap: 6 };
+    oz.grid.top = 44;
+    oz.tooltip.formatter = (ps) => { const w = W[ps[0].dataIndex]; const t = sum(w.zones);
+      return `<b>${md(w.week)} 那週</b><br>` + zoneNames().map((n, i) => `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${zc[i]};margin-right:6px"></span>${n}：${fmt(w.zones[i])} 分${t ? `（${fmt(w.zones[i] / t * 100)}%）` : ''}`).reverse().join('<br>'); };
+    oz.series = zoneNames().map((n, i) => ({
+      name: n, type: 'bar', stack: 'z', data: W.map((w) => Math.round(w.zones[i] || 0) || null), barMaxWidth: 22,
+      itemStyle: { color: zc[i], borderColor: css('--surface-1'), borderWidth: 1, borderRadius: i === 4 ? [4, 4, 0, 0] : 0 },
+    }));
+    zone.setOption(oz, true);
+    onWeekClick(zone, weeks);
+
+    // 6. 每週訓練時間（所有運動）
+    const train = chart('c-train', 'weekly');
+    const ot = baseOption(weeks);
+    const present = SPORTS.filter((g) => W.some((w) => w.bySport[g] > 0));
+    ot.yAxis.axisLabel = Object.assign({}, ot.yAxis.axisLabel, { formatter: '{value} 時' });
+    ot.legend = { top: 0, left: 0, textStyle: { color: text2 }, itemWidth: 10, itemHeight: 8 };
+    ot.tooltip.formatter = (ps) => {
+      const w = W[ps[0].dataIndex];
+      let h = `<b>${md(w.week)} 那週</b>　共 ${fmt(w.trainMin / 60, 1)} 小時`;
+      present.forEach((g) => { if (w.bySport[g]) h += `<br><span class="dot" style="background:${sportColor(g)}"></span>${g}：${fmt(w.bySport[g] / 60, 1)} 小時`; });
+      w.others.forEach((x) => { h += `<br><span style="opacity:.75">${md(x.date)} ${esc(x.type)} ${fmt(x.min)} 分</span>`; });
+      if (w.load) h += `<br>訓練負荷合計 ${fmt(w.load)}`;
+      return h;
+    };
+    ot.series = present.map((g) => ({
+      name: g, type: 'bar', stack: 't', barMaxWidth: 22,
+      data: W.map((w) => w.bySport[g] ? +(w.bySport[g] / 60).toFixed(2) : null),
+      itemStyle: { color: sportColor(g), borderColor: css('--surface-1'), borderWidth: 1 },
+    }));
+    if (ot.series[0]) ot.series[0].markArea = weekMarkArea();
+    if (!present.length) ot.graphic = [{ type: 'text', left: 'center', top: 'middle', style: { text: '這段期間沒有運動紀錄', fill: text2 } }];
+    train.setOption(ot, true);
+    onWeekClick(train, weeks);
+
+    echarts.connect('weekly');
+  }
+
+  function renderDaily(daily) {
+    const dates = daily.map((r) => r.date);
+    const s1 = css('--series-1'), text2 = css('--text-secondary');
+    const mk = (id, name, unit, data, extra) => {
+      const c = chart(id, 'daily');
+      const o = baseOption(dates);
+      o.grid = window.innerWidth < 720 ? { left: 36, right: 8, top: 12, bottom: 26 } : { left: 44, right: 18, top: 12, bottom: 28 };
+      o.dataZoom = [{ type: 'inside', zoomOnMouseWheel: 'shift', moveOnMouseWheel: false }];
+      o.yAxis = Object.assign(o.yAxis, { scale: true });
+      o.series = [{ name, type: 'line', data, connectNulls: false, showSymbol: dates.length < 45, symbolSize: 6,
+        lineStyle: { width: 2, color: s1 }, itemStyle: { color: s1 } }];
+      o.tooltip.formatter = (ps) => {
+        const r = daily[ps[0].dataIndex];
+        return `<b>${md(r.date)}</b><br>睡眠：${fmt(r.sleep, 1)} 小時（分數 ${fmt(r.sleepScore)}）<br>安靜心率：${fmt(r.rhr)} bpm<br>HRV：${fmt(r.hrv)} ms ${r.hrvStatus ? '・' + esc(r.hrvStatus) : ''}<br>身體能量：${fmt(r.bbMin)}–${fmt(r.bbMax)}・壓力 ${fmt(r.stress)}・步數 ${fmt(r.steps)}${r.vo2 != null ? '<br>VO2max：' + fmt(r.vo2, 1) : ''}`;
+      };
+      if (extra) extra(o);
+      c.setOption(o, true);
+    };
+    mk('c-sleep', '睡眠', '小時', daily.map((r) => r.sleep), (o) => {
+      o.series[0].markLine = { silent: true, symbol: 'none', lineStyle: { color: text2, type: 'dashed', width: 1 }, label: { color: text2, formatter: '7 小時', position: 'insideEndTop' }, data: [{ yAxis: 7 }] };
+      o.yAxis.min = 0;
+    });
+    mk('c-rhr', '安靜心率', 'bpm', daily.map((r) => r.rhr));
+    mk('c-hrv', 'HRV', 'ms', daily.map((r) => r.hrv), (o) => {
+      const band = css('--band');
+      o.series.unshift(
+        { name: '基準下限', type: 'line', stack: 'band', data: daily.map((r) => r.hrvLo), symbol: 'none', lineStyle: { opacity: 0 }, silent: true },
+        { name: '基準範圍', type: 'line', stack: 'band', data: daily.map((r) => (r.hrvHi != null && r.hrvLo != null) ? r.hrvHi - r.hrvLo : null), symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color: band }, silent: true }
+      );
+    });
+    mk('c-vo2', 'VO2max', '', daily.map((r) => r.vo2), (o) => {
+      Object.assign(o.series[0], { connectNulls: true, showSymbol: true, symbolSize: 8 });
+      const v = daily.map((r) => r.vo2).filter((x) => x != null);
+      if (v.length) { o.yAxis.min = Math.floor(Math.min(...v) - 1); o.yAxis.max = Math.ceil(Math.max(...v) + 1); }
+      else o.graphic = [{ type: 'text', left: 'center', top: 'middle', style: { text: '這段期間 Garmin 沒有更新 VO2max', fill: text2, fontSize: 13 } }];
+    });
+    echarts.connect('daily');
+  }
+
+  // ---------- 表格 ----------
+  const COLS = [
+    { key: 'date', label: '日期', fmt: (r) => `${md(r.date)} <span class="sub">${esc(r.time || '')}</span>` },
+    { key: 'type', opt: 1, label: '類型', fmt: (r) => esc(r.type) },
+    { key: 'km', label: '距離 km', fmt: (r) => fmt(r.km, 2) },
+    { key: 'min', opt: 1, label: '時間 分', fmt: (r) => fmt(r.min, 0) },
+    { key: 'paceS', label: '配速', fmt: (r) => esc(r.pace || '–') },
+    { key: 'hr', opt: 1, label: '平均心率', fmt: (r) => fmt(r.hr) },
+    { key: 'z23Pct', label: 'Z2–3 %', fmt: (r) => fmt(r.z23Pct, 0) },
+    { key: 'z2S', label: 'Z2 配速', fmt: (r) => esc(r.z2Pace || '–') },
+    { key: 'z3S', opt: 1, label: 'Z3 配速', fmt: (r) => esc(r.z3Pace || '–') },
+    { key: 'ef', opt: 1, label: 'EF', fmt: (r) => fmt(r.ef, 3) },
+    { key: 'cadRun', opt: 1, label: '跑步段步頻', fmt: (r) => fmt(r.cadRun) },
+    { key: 'decS', opt: 1, label: '有氧脫鉤 %', fmt: (r) => r.decoupling === '走跑' ? '走跑' : fmt(r.decoupling, 1) },
+    { key: 'load', opt: 1, label: '訓練負荷', fmt: (r) => fmt(r.load) },
+  ];
+  function renderTable(runs) {
+    let rows = runs.map((r) => Object.assign({}, r, { paceS: paceSec(r.pace), z2S: paceSec(r.z2Pace), z3S: paceSec(r.z3Pace), decS: typeof r.decoupling === 'number' ? r.decoupling : null }));
+    if (S.week) rows = rows.filter((r) => monday(r.date) === S.week);
+    const k = S.sort.key, dir = S.sort.dir;
+    rows.sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+    $('week-chip').innerHTML = S.week ? `<button class="chip" id="clear-week" title="取消篩選">${md(S.week)} 那週 ✕</button>` : `<span class="sub">${runs.length} 次</span>`;
+    if (S.week) $('clear-week').onclick = () => { S.week = null; render(); };
+    const head = '<thead><tr>' + COLS.map((c) => `<th tabindex="0" class="${c.opt ? 'opt' : ''}" data-key="${c.key}" ${k === c.key ? `aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.label}</th>`).join('') + '</tr></thead>';
+    const body = rows.length ? rows.map((r) => `<tr tabindex="0" data-id="${esc(r.id)}" class="${r.id === S.runId ? 'active' : ''}">` + COLS.map((c) => `<td class="${c.opt ? 'opt' : ''}">${c.fmt(r)}</td>`).join('') + '</tr>').join('')
+      : `<tr><td colspan="${COLS.length}" class="empty">這段期間沒有跑步</td></tr>`;
+    $('runs').innerHTML = head + '<tbody>' + body + '</tbody>';
+    $('runs').querySelectorAll('th').forEach((th) => {
+      const go = () => { const key = th.dataset.key; S.sort = { key, dir: S.sort.key === key ? -S.sort.dir : -1 }; renderTable(runs); };
+      th.onclick = go; th.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+    $('runs').querySelectorAll('tbody tr[data-id]').forEach((tr) => {
+      const go = () => { S.runId = S.runId === tr.dataset.id ? null : tr.dataset.id; renderTable(runs); renderDetail(); if (S.runId) $('detail-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+      tr.onclick = go; tr.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    });
+  }
+
+  function renderDetail() {
+    const r = S.runId && S.data.runs.find((x) => x.id === S.runId);
+    $('detail-card').style.display = r ? '' : 'none';
+    if (!r) return;
+    $('detail-title').textContent = `${r.date} ${r.time || ''}・${r.type || ''}・${fmt(r.km, 2)} km`;
+    const f = [
+      ['總時間', fmt(r.min, 0) + ' 分'], ['平均配速', (r.pace || '–') + ' /km'],
+      ['平均／最高心率', `${fmt(r.hr)} / ${fmt(r.maxHr)}`], ['爬升', fmt(r.climb) + ' m'],
+      ['走路時間', fmt(r.walkMin, 1) + ' 分'], ['Zone 2–3', `${fmt(r.z23Min, 1)} 分（${fmt(r.z23Pct, 0)}%）`],
+      ['高於 Zone 3', fmt(r.hiPct, 0) + '%'], ['EF 效率', fmt(r.ef, 3)],
+      ['Zone 2 配速', r.z2Pace || '不滿 3 分鐘'], ['Zone 3 配速', r.z3Pace || '不滿 3 分鐘'],
+      ['跑步段步頻', fmt(r.cadRun) + ' spm'], ['Garmin 平均步頻', fmt(r.cadGarmin) + ' spm'],
+      ['有氧脫鉤', r.decoupling === '走跑' ? '走跑（不適用）' : fmt(r.decoupling, 1) + '%'], ['有氧效果／負荷', `${fmt(r.te, 1)} / ${fmt(r.load)}`],
+    ];
+    $('facts').innerHTML = f.map((x) => `<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+    $('detail-note').textContent = r.note ? '備註：' + r.note : '';
+    const c = chart('c-run-zone');
+    const text2 = css('--text-secondary'), zc = ['--z1', '--z2', '--z3', '--z4', '--z5'].map(css);
+    const t = sum(r.zones);
+    c.setOption({
+      textStyle: { fontFamily: getComputedStyle(document.body).fontFamily, color: text2 },
+      grid: { left: 92, right: 60, top: 10, bottom: 20 },
+      tooltip: { trigger: 'item', backgroundColor: css('--surface-1'), borderColor: css('--border'), textStyle: { color: css('--text-primary') },
+        formatter: (p) => `${p.name}：${fmt(p.value, 1)} 分（${t ? fmt(p.value / t * 100) : 0}%）` },
+      xAxis: { type: 'value', splitLine: { lineStyle: { color: css('--grid') } }, axisLabel: { color: text2 }, name: '分', nameTextStyle: { color: text2 } },
+      yAxis: { type: 'category', data: zoneNames(), axisLabel: { color: text2 }, axisLine: { show: false }, axisTick: { show: false } },
+      series: [{ type: 'bar', data: r.zones.map((v, i) => ({ value: v || 0, itemStyle: { color: zc[i], borderRadius: [0, 4, 4, 0] } })), barMaxWidth: 18,
+        label: { show: true, position: 'right', color: css('--text-primary'), formatter: (p) => t ? fmt(p.value / t * 100) + '%' : '' } }],
+    }, true);
+  }
+
+  function renderWeeklyTable(W, daily) {
+    const dByWeek = {};
+    daily.forEach((r) => { (dByWeek[monday(r.date)] = dByWeek[monday(r.date)] || []).push(r); });
+    const rows = W.slice().reverse().map((w) => {
+      const ds = dByWeek[w.week] || [];
+      return `<tr><td>${w.week}</td><td>${w.count}</td><td>${fmt(w.km, 1)}</td><td>${fmt(w.z23Pct, 0)}</td><td>${fmtPace(w.z2)}</td><td>${fmtPace(w.z3)}</td><td>${fmt(w.otherMin / 60, 1)}</td><td>${fmt(w.load)}</td><td>${fmt(w.cadRun)}</td><td>${fmt(mean(ds.map((r) => r.rhr)), 1)}</td><td>${fmt(mean(ds.map((r) => r.hrv)))}</td><td>${fmt(mean(ds.map((r) => r.sleep)), 1)}</td></tr>`;
+    }).join('');
+    $('weekly-table').innerHTML = '<thead><tr><th>週起始日</th><th>跑步次數</th><th>距離 km</th><th>Z2–3 %</th><th>Z2 配速</th><th>Z3 配速</th><th>其他運動 小時</th><th>訓練負荷</th><th>跑步段步頻</th><th>安靜心率</th><th>HRV</th><th>睡眠 小時</th></tr></thead><tbody>' + rows + '</tbody>';
+  }
+
+  // ---------- 其他運動 ----------
+  const OCOLS = [
+    { label: '日期', fmt: (r) => `${md(r.date)} <span class="sub">${esc(r.time || '')}</span>` },
+    { label: '運動', fmt: (r) => `<span class="dot" style="background:${sportColor(r.group)}"></span>${esc(r.type)}` },
+    { label: '時間 分', fmt: (r) => fmt(r.min, 0) },
+    { label: '距離 km', opt: 1, fmt: (r) => r.km ? fmt(r.km, 1) : '–' },
+    { label: '平均心率', fmt: (r) => fmt(r.hr) },
+    { label: 'Z2–3 %', opt: 1, fmt: (r) => { const t = sum(r.zones); return t ? fmt((r.zones[1] + r.zones[2]) / t * 100, 0) : '–'; } },
+    { label: '訓練負荷', fmt: (r) => fmt(r.load) },
+    { label: '有氧效果', opt: 1, fmt: (r) => fmt(r.te, 1) },
+  ];
+  function renderOthers(others) {
+    let rows = others.slice();
+    if (S.week) rows = rows.filter((r) => monday(r.date) === S.week);
+    rows.sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    $('others-chip').innerHTML = S.week ? `<span class="sub">${md(S.week)} 那週 ${rows.length} 次</span>` : `<span class="sub">${others.length} 次</span>`;
+    const head = '<thead><tr>' + OCOLS.map((c) => `<th class="${c.opt ? 'opt' : ''}">${c.label}</th>`).join('') + '</tr></thead>';
+    const body = rows.length ? rows.map((r) => '<tr>' + OCOLS.map((c) => `<td class="${c.opt ? 'opt' : ''}">${c.fmt(r)}</td>`).join('') + '</tr>').join('')
+      : `<tr><td colspan="${OCOLS.length}" class="empty">${S.week ? '這週' : '這段期間'}沒有跑步以外的運動</td></tr>`;
+    $('others').innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+
+  // ---------- 控制 ----------
+  $('range').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.range = b.dataset.range; S.week = null;
+    $('range').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    render();
+  });
+  const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '自動', light: '淺色', dark: '深色' };
+  function applyTheme() {
+    if (S.themeMode === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', S.themeMode);
+    $('theme').innerHTML = icon(S.themeMode === 'dark' ? 'moon' : S.themeMode === 'light' ? 'sun' : 'contrast', 'sm') + '<span class="lbl">' + THEME_LABEL[S.themeMode] + '</span>';
+    try { localStorage.setItem('garmin-theme', S.themeMode); } catch (e) { /* 略過 */ }
+    if (S.data) render();
+  }
+  $('theme').onclick = () => { S.themeMode = THEMES[(THEMES.indexOf(S.themeMode) + 1) % 3]; applyTheme(); };
+  try { S.themeMode = localStorage.getItem('garmin-theme') || 'auto'; } catch (e) { /* 略過 */ }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.themeMode === 'auto' && S.data) render(); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => Object.values(charts).forEach((c) => c.resize()), 120); });
+
+  // ---------- AI 教練 ----------
+  const TONE = { good: '✓ 不錯', watch: '! 留意', bad: '✕ 要調整', neutral: '・ 參考' };
+  const RECOVERY = { good: ['good', '恢復良好'], normal: ['neutral', '恢復普通'], low: ['bad', '恢復不足'] };
+  const canRun = () => !!(window.google && google.script && google.script.run);
+  const SHOW_POINTS = 3;
+  function pointHtml(p) {
+    return `<div class="pt"><div class="pt-top"><span class="tag ${esc(p.tone)}">${TONE[p.tone] || ''}</span>` +
+      `<span class="pt-metric">${esc(p.metric)}</span><span class="pt-value">${esc(p.value)}</span></div>` +
+      `<div class="pt-meaning">${esc(p.meaning)}</div></div>`;
+  }
+  // 先看「要調整」和「留意」，其餘收起來
+  function points(list) {
+    const order = { bad: 0, watch: 1, good: 2, neutral: 3 };
+    const ps = (list || []).slice().sort((a, b) => (order[a.tone] ?? 9) - (order[b.tone] ?? 9));
+    const rest = ps.slice(SHOW_POINTS);
+    return ps.slice(0, SHOW_POINTS).map(pointHtml).join('') +
+      (rest.length ? `<details class="more"><summary>看其他 ${rest.length} 項</summary>${rest.map(pointHtml).join('')}</details>` : '');
+  }
+
+  // ---------- 本週安排 ----------
+  const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
+  const INTENSITY = { rest: ['neutral', '休息'], easy: ['good', '輕鬆'], moderate: ['watch', '中等'], hard: ['bad', '較硬'] };
+  function renderWeek() {
+    const el = $('week'), a = S.data.advice, d = S.data;
+    if (!d.aiReady) { el.hidden = true; return; }
+    el.hidden = false;
+    const head = `<div class="week-head">${icon('calendar')}<h2>本週安排</h2><span class="sub">從今天起 7 天・會隨每天的數據調整</span></div>`;
+    const week = a && a.content && a.content.week;
+    if (!week || !week.length) {
+      el.innerHTML = head + '<p class="setup" style="margin:10px 0 0">按上面的「重新產生」，教練就會排出從今天開始 7 天、每天做什麼運動。之後每天同步完會自動更新。</p>';
+      return;
+    }
+    const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 台灣時間
+    const doneOn = (date) => {
+      const feel = (x) => (x.feel || x.rpe ? `（${[x.feel ? '感覺' + x.feel : '', x.rpe ? '費力 ' + x.rpe : ''].filter(Boolean).join('、')}）` : '');
+      const acts = d.runs.filter((r) => r.date === date).map((r) => `跑步 ${fmt(r.km, 1)} km${feel(r)}`)
+        .concat((d.others || []).filter((o) => o.date === date).map((o) => `${o.type || o.group} ${Math.round(o.min || 0)} 分${feel(o)}`));
+      return acts.join('、');
+    };
+    el.innerHTML = head + '<ol class="week-days">' + week.slice(0, 7).map((w) => {
+      const dt = new Date(w.date + 'T00:00:00'), wd = isNaN(dt) ? '' : '週' + WEEKDAY[dt.getDay()];
+      const isToday = w.date === todayStr, rest = w.intensity === 'rest' || w.sport === '休息';
+      const tag = INTENSITY[w.intensity] || INTENSITY.easy, done = w.date <= todayStr ? doneOn(w.date) : '';
+      return `<li class="wd${isToday ? ' today' : ''}${rest ? ' rest' : ''}">` +
+        `<div class="dname"><b>${isToday ? '今天' : esc(wd)}</b><span>${esc(md(w.date))}</span></div>` +
+        `<div class="sp">${sportIcon(w.sport, 'sm')}<span>${esc(w.title || w.sport)}</span></div>` +
+        `<span class="tag ${tag[0]}">${tag[1]}</span>` +
+        (w.duration ? `<div class="dur">${esc(w.sport)}・${esc(w.duration)}</div>` : '') +
+        (w.note ? `<div class="wnote">${esc(w.note)}</div>` : '') +
+        (done ? `<div class="done">${icon('check', 'sm')}已完成：${esc(done)}</div>` : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function renderCoach(msg) {
+    renderWeek();
+    const d = S.data, a = d.advice, el = $('coach');
+    const status = msg ? `<div class="status ${msg.err ? 'err' : ''}">${esc(msg.text)}</div>` : '';
+    if (!d.aiReady) {
+      el.innerHTML = `<div class="headline">AI 教練還沒開啟</div><p class="setup">到 Apps Script「專案設定 → 指令碼屬性」新增 <b>ANTHROPIC_API_KEY</b>，每天同步完就會自動寫出解讀和下次課表。</p>`;
+      $('insight-body').innerHTML = '<p class="setup">開啟 AI 教練後出現。</p>';
+      return;
+    }
+    const btn = `<button class="icon-btn" id="coach-btn">${icon('refresh', 'sm')}${a ? '重新產生' : '產生建議'}</button>`;
+    if (!a) {
+      el.innerHTML = `<div class="headline">還沒有今天的建議</div><p class="setup">按這個按鈕產生，或等明天早上同步完自動產生。</p>${btn}${status}`;
+      $('insight-body').innerHTML = '<p class="setup">產生建議後出現。</p>';
+      bindCoach(); return;
+    }
+    const c = a.content, rec = RECOVERY[c.recovery.status] || RECOVERY.normal, n = c.next;
+    el.innerHTML =
+      `<div class="meta"><span>依據 ${esc(basisLabel(a.basis))}・${esc(md(a.created.slice(0, 10)))} ${esc(a.created.slice(11))} 產生</span><div class="spacer"></div>${btn}</div>` +
+      `<div class="headline">${esc(c.summary)}</div>` +
+      `<div class="recovery"><span class="tag ${rec[0]}">${rec[1]}</span><span>${esc(c.recovery.reason)}</span></div>` +
+      `<div class="plan"><div class="eyebrow">${sportIcon(n.sport || '跑步', 'sm')}下次課表${n.sport ? '・' + esc(n.sport) : ''}</div><div class="type">${esc(n.type)}</div>` +
+        `<div class="when">${esc(n.when)}・${esc(n.duration)}</div>` +
+        `<dl><dt>心率</dt><dd>${esc(n.hrCap)}</dd>${n.cadenceCue ? `<dt>${!n.sport || n.sport === '跑步' ? '步頻' : '重點'}</dt><dd>${esc(n.cadenceCue)}</dd>` : ''}</dl>` +
+        `<ol>${(n.structure || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` +
+        `<div class="why">${esc(n.why)}</div></div>` +
+      (c.caution ? `<div class="caution">${icon('alert')}<span>${esc(c.caution)}</span></div>` : '') +
+      `<div class="disclaimer">由 Claude 依你的數據產生，僅供參考，不是醫療建議；身體不舒服以感覺為準。</div>` + status;
+    $('insight-sub').textContent = `${basisLabel(a.basis)}和最近幾週（所有運動）`;
+    $('insight-body').innerHTML =
+      `<div class="card insight"><h3>${icon('pulse')}最近一次訓練</h3><p class="verdict">${esc(c.lastRun.verdict)}</p>${points(c.lastRun.points)}</div>` +
+      `<div class="card insight"><h3>${icon('trend')}最近趨勢</h3><p class="verdict">${esc(c.trend.verdict)}</p>${points(c.trend.points)}</div>`;
+    bindCoach();
+  }
+  function bindCoach() {
+    const b = $('coach-btn'); if (!b) return;
+    b.onclick = () => {
+      if (!canRun()) { renderCoach({ text: '預覽模式不能產生建議' }); return; }
+      b.disabled = true; b.innerHTML = icon('refresh', 'sm') + '產生中…約 30 秒';
+      google.script.run
+        .withSuccessHandler((s) => { S.data.advice = JSON.parse(s); renderCoach({ text: '已更新' }); })
+        .withFailureHandler((e) => renderCoach({ text: '沒有產生：' + (e.message || e), err: true }))
+        .regenerateAdvice();
+    };
+  }
+
+
+  const SPORT_ICON = { 跑步: 'run', 騎車: 'bike', 游泳: 'swim', 重訓: 'dumbbell', 體能訓練: 'dumbbell', 走路健行: 'walk', 休息: 'moon', 鐵人三項: 'trend', 綜合體能: 'dumbbell' };
+  const sportIcon = (sp, cls) => icon(SPORT_ICON[sp] || 'pulse', cls);
+  // 建議依據的那次訓練：從 basis（日期＋活動 ID）找出是跑步還是其他運動
+  function basisLabel(basis) {
+    const [date, id] = String(basis || '').split(' ');
+    const o = id && (S.data.others || []).find((x) => String(x.id) === id);
+    return `${md(date)} 那次${o ? (o.type || o.group) : '跑步'}`;
+  }
+
+  // ---------- 我的目標 ----------
+  const PHASES = ['打有氧底子', '增加距離', '提升速度', '賽前調整', '恢復減量'];
+  const SPORTS_MAIN = ['跑步', '騎車', '游泳', '鐵人三項', '綜合體能'];
+  const goalState = { edit: false, msg: null };
+  function weeksTo(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
+    return Math.round((Date.parse(date) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000 / 7);
+  }
+  function renderGoals() {
+    const g = S.data.goals || {}, el = $('goals');
+    const head = `<div class="goals-head">${icon('target')}<h2>我的目標</h2><div class="spacer"></div>` +
+      (goalState.edit ? '' : `<button type="button" class="icon-btn" id="goal-edit">${icon('pencil', 'sm')}${g.goal || g.phase || g.date ? '編輯' : '設定'}</button>`) + '</div>';
+    const msg = goalState.msg ? `<div class="status ${goalState.msg.err ? 'err' : ''}" id="goal-status">${esc(goalState.msg.text)}</div>` : '<div class="status" id="goal-status"></div>';
+    if (goalState.edit) {
+      const opt = (v, cur, label) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(label || v)}</option>`;
+      el.innerHTML = head + `<form class="goal-form" id="goal-form" novalidate>
+        <div class="row2">
+          <label>主要運動<select name="sport">${opt('', g.sport, '（跑步為主）')}${SPORTS_MAIN.map((p) => opt(p, g.sport)).join('')}</select></label>
+          <label>目前重點<select name="phase">${opt('', g.phase, '（交給教練判斷）')}${PHASES.map((p) => opt(p, g.phase)).join('')}</select></label>
+        </div>
+        <label>主要目標<input name="goal" maxlength="120" value="${esc(g.goal)}" placeholder="例如：2027-03 半馬跑完不走、百K騎完、先打有氧底子"></label>
+        <div class="row2">
+          <label>目標日期<input type="date" name="date" value="${esc(g.date)}"></label>
+          <label>每週可以練幾天（所有運動）<select name="days">${opt('', g.days, '（不指定）')}${[1, 2, 3, 4, 5, 6, 7].map((n) => opt(n, g.days, n + ' 天')).join('')}</select></label>
+        </div>
+        <label>可以練的時間<input name="when" maxlength="120" value="${esc(g.when)}" placeholder="例如：平日早上 45 分鐘、週末可以練久一點"></label>
+        <label>其他運動安排<input name="others" maxlength="120" value="${esc(g.others)}" placeholder="例如：週三重訓、週六長騎 2 小時、週日游泳"></label>
+        <label>跑步步頻目標（Garmin 平均，有跑步才需要）<input type="number" name="cadence" min="120" max="220" inputmode="numeric" value="${esc(g.cadence)}" placeholder="160"></label>
+        <label>其他要教練知道的<textarea name="other" maxlength="300" rows="2" placeholder="傷痛、偏好、不想做的課表">${esc(g.other)}</textarea></label>
+        <div class="goal-actions"><button class="btn-primary" type="submit" id="goal-save">儲存</button><button type="button" class="icon-btn" id="goal-cancel">取消</button></div>
+        ${msg}</form>`;
+      $('goal-cancel').onclick = () => { goalState.edit = false; goalState.msg = null; renderGoals(); };
+      $('goal-form').onsubmit = (e) => { e.preventDefault(); saveGoals(Object.fromEntries(new FormData(e.target))); };
+      return;
+    }
+    const any = ['sport', 'goal', 'date', 'phase', 'days', 'when', 'others', 'cadence', 'other'].some((k) => g[k]);
+    if (!any) {
+      el.innerHTML = head + `<p class="setup" style="margin:12px 0 0">還沒設定。每個人、每段時間的目標不一樣：填主要運動、目標和每週怎麼安排其他運動，教練每天排的課表（跑步、騎車、重訓或休息）和回答都會對準你的目標。</p>
+        <button type="button" class="btn-primary goal-cta" id="goal-start">${icon('target', 'sm')}設定我的目標</button>${msg}`;
+      $('goal-start').onclick = () => { goalState.edit = true; renderGoals(); };
+    } else {
+      const w = weeksTo(g.date);
+      const chips = [
+        g.sport ? `<span>${sportIcon(g.sport, 'sm')}${esc(g.sport)}</span>` : '',
+        g.date ? `<span>${icon('calendar', 'sm')}${esc(g.date)}${w != null ? (w >= 0 ? `・還有 ${w} 週` : '・已過') : ''}</span>` : '',
+        g.phase ? `<span>${icon('trend', 'sm')}${esc(g.phase)}</span>` : '',
+        g.days ? `<span>${icon('calendar', 'sm')}每週練 ${esc(g.days)} 天</span>` : '',
+        g.cadence ? `<span>${icon('footprints', 'sm')}步頻 ${esc(g.cadence)}</span>` : '',
+      ].join('');
+      el.innerHTML = head + `<div class="goal-main">${esc(g.goal || '（沒寫主要目標）')}</div>` +
+        (chips ? `<div class="goal-chips">${chips}</div>` : '') +
+        (g.when ? `<p class="goal-line"><b>可練時間</b>${esc(g.when)}</p>` : '') +
+        (g.others ? `<p class="goal-line"><b>其他運動</b>${esc(g.others)}</p>` : '') +
+        (g.other ? `<p class="goal-line"><b>其他</b>${esc(g.other)}</p>` : '') +
+        `<div class="note">教練排課表和回答問題都會照這些目標。${g.updated ? `（${esc(g.updated)} 更新）` : ''}</div>` +
+        (goalState.msg && !goalState.msg.err && S.data.aiReady ? `<button type="button" class="btn-primary goal-cta" id="goal-regen">${icon('refresh', 'sm')}用新目標重新產生今天的建議</button>` : '') + msg;
+      const rg = $('goal-regen');
+      if (rg) rg.onclick = () => { goalState.msg = null; renderGoals(); const b = $('coach-btn'); if (b) { b.click(); $('coach').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+    }
+    const eb = $('goal-edit'); if (eb) eb.onclick = () => { goalState.edit = true; goalState.msg = null; renderGoals(); };
+  }
+  function saveGoals(g) {
+    const done = (saved) => {
+      S.data.goals = saved; S.data.settings.cadenceTarget = Number(saved.cadence) || 160;
+      goalState.edit = false; goalState.msg = { text: '已儲存。明天的建議會照新目標；想馬上看就按下面的按鈕。' };
+      renderGoals(); render();
+    };
+    if (!canRun()) { done(Object.assign({}, g, { updated: '剛剛' })); return; }
+    const b = $('goal-save'); b.disabled = true; b.textContent = '儲存中…';
+    google.script.run
+      .withSuccessHandler((s) => done(JSON.parse(s)))
+      .withFailureHandler((e) => { b.disabled = false; b.textContent = '儲存'; const st = $('goal-status'); st.className = 'status err'; st.textContent = '沒有存到：' + (e.message || e); })
+      .saveGoals(JSON.stringify(g));
+  }
+
+  // ---------- 問教練 ----------
+  const chatState = { busy: false, pending: null };
+  function quickQuestions() {
+    const last = S.data.runs[S.data.runs.length - 1];
+    const q = ['今天適合跑嗎？', '這週接下來怎麼排？'];
+    if (last) q.push(`${md(last.date)} 那次心率為什麼這麼高？`);
+    q.push('Zone 2 配速要怎麼進步？');
+    if ((S.data.others || []).length) q.push('這週跑步和其他運動怎麼搭配？');
+    return q;
+  }
+  function renderChat() {
+    const d = S.data, log = $('chat-log');
+    if (!d.aiReady) {
+      $('chat-log').innerHTML = '<p class="setup">開啟 AI 教練後就能在這裡問問題：到 Apps Script「專案設定 → 指令碼屬性」新增 ANTHROPIC_API_KEY。</p>';
+      $('chat-form').hidden = true; $('quick').innerHTML = ''; $('notes').hidden = true;
+      return;
+    }
+    const msgs = (d.chat || []).slice();
+    if (chatState.pending) msgs.push({ role: '你', text: chatState.pending, at: '' });
+    log.innerHTML = msgs.length
+      ? msgs.map((m) => `<div class="msg ${m.role === '你' ? 'me' : 'coach'}">${esc(m.text)}${m.at ? `<span class="at">${esc(md(m.at.slice(0, 10)))} ${esc(m.at.slice(11))}</span>` : ''}</div>`).join('') +
+        (chatState.pending ? '<div class="msg coach pending">教練想一下…（約 10–30 秒）</div>' : '')
+      : '<div class="chat-empty">想問什麼都可以：今天身體的感覺、這週怎麼排、某次跑步怎麼看。<br>你提到的傷痛、目標比賽、可練時間，教練會記下來，之後排課表都會考慮。</div>';
+    log.scrollTop = log.scrollHeight;
+    const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    $('replan-row').hidden = !(d.chat || []).some((m) => m.role === '你' && String(m.at || '').slice(0, 10) === todayStr) || chatState.busy;
+    $('quick').innerHTML = (msgs.length > 4 ? [] : quickQuestions()).map((q) => `<button type="button">${esc(q)}</button>`).join('');
+    $('quick').querySelectorAll('button').forEach((b) => { b.onclick = () => send(b.textContent); });
+    renderNotes();
+  }
+  function renderNotes() {
+    const notes = S.data.notes || [], el = $('notes'), open = el.open;
+    el.innerHTML = `<summary>教練記得的事（${notes.length}）</summary>` + (notes.length
+      ? '<ul>' + notes.map((n) => `<li><span>${esc(n.text)}</span><button type="button" data-id="${esc(n.id)}" title="刪掉這條">刪除</button></li>`).join('') + '</ul>'
+      : '<p class="note">還沒有。聊天時提到傷痛、目標比賽、每週可練時間，教練會自己記下來。</p>');
+    el.open = open;
+    el.querySelectorAll('li button').forEach((b) => {
+      b.onclick = () => {
+        if (!canRun()) { S.data.notes = notes.filter((n) => String(n.id) !== b.dataset.id); renderNotes(); return; }
+        b.disabled = true;
+        google.script.run.withSuccessHandler((s) => { S.data.notes = JSON.parse(s); renderNotes(); })
+          .withFailureHandler((e) => { $('chat-status').textContent = '刪不掉：' + (e.message || e); b.disabled = false; })
+          .forgetNote(b.dataset.id);
+      };
+    });
+  }
+  function send(text) {
+    const q = String(text || '').trim();
+    if (!q || chatState.busy) return;
+    const st = $('chat-status'); st.className = 'status'; st.textContent = '';
+    if (!canRun()) { st.textContent = '預覽模式不能問教練'; return; }
+    chatState.busy = true; chatState.pending = q; $('chat-input').value = ''; autosize(); $('chat-send').disabled = true;
+    renderChat();
+    google.script.run
+      .withSuccessHandler((s) => {
+        const r = JSON.parse(s), before = (S.data.notes || []).length;
+        S.data.chat = r.chat; S.data.notes = r.notes;
+        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false;
+        renderChat();
+        if (r.notes.length > before) st.textContent = '教練記下了一件事，點「教練記得的事」可以看或刪。';
+      })
+      .withFailureHandler((e) => {
+        chatState.busy = false; chatState.pending = null; $('chat-send').disabled = false;
+        $('chat-input').value = q; autosize(); renderChat();
+        st.className = 'status err'; st.textContent = '沒有送出：' + (e.message || e);
+      })
+      .askCoach(q);
+  }
+  // 大圓鈕開面板，再點一次收起；點背景、按 Esc、手機的返回鍵、點下方導覽都會收起
+  let lastFocus = null, pushed = false;
+  const FAB_OPEN = icon('chat') + '問教練', FAB_CLOSE = icon('down') + '收起';
+  const hasGsHistory = () => !!(window.google && google.script && google.script.history);
+  function openChat() {
+    if (!$('ask').hidden) return;
+    lastFocus = document.activeElement;
+    $('ask').hidden = false; $('chat-backdrop').hidden = false;
+    document.body.classList.add('chat-open'); lockPage(true);
+    const f = $('ask-fab'); f.innerHTML = FAB_CLOSE; f.setAttribute('aria-expanded', 'true'); f.setAttribute('aria-label', '收起問教練');
+    renderChat();
+    const log = $('chat-log'); log.scrollTop = log.scrollHeight;
+    if (window.innerWidth >= 720 && !$('chat-form').hidden) $('chat-input').focus();
+    // 記一筆瀏覽紀錄：手機按返回鍵就是收起，不會離開頁面
+    try {
+      if (hasGsHistory()) google.script.history.push({ chat: 1 });
+      else history.pushState({ chat: 1 }, '');
+      pushed = true;
+    } catch (e) { pushed = false; }
+  }
+  function closeChat(fromHistory) {
+    if ($('ask').hidden) return;
+    $('ask').hidden = true; $('chat-backdrop').hidden = true;
+    document.body.classList.remove('chat-open'); lockPage(false);
+    const f = $('ask-fab'); f.innerHTML = FAB_OPEN; f.setAttribute('aria-expanded', 'false'); f.removeAttribute('aria-label');
+    if (pushed && !fromHistory) { pushed = false; try { history.back(); } catch (e) {} }
+    pushed = false;
+    if (lastFocus && lastFocus.focus && lastFocus !== f) lastFocus.focus(); else f.focus();
+  }
+  // 對話框打開時把背後的頁面固定住（手機上 overflow:hidden 擋不住捲動）
+  let lockedY = 0;
+  function lockPage(on) {
+    const b = document.body;
+    if (on) {
+      lockedY = window.scrollY;
+      Object.assign(b.style, { position: 'fixed', top: -lockedY + 'px', left: '0', right: '0', overflow: 'hidden' });
+    } else {
+      Object.assign(b.style, { position: '', top: '', left: '', right: '', overflow: '' });
+      window.scrollTo({ top: lockedY, behavior: 'instant' });
+    }
+  }
+  // 在對話框裡滑：能捲的地方（訊息、建議問題、輸入框、筆記）照常捲，其他地方不讓整個視窗跟著動
+  const SCROLLABLE = '.chat-log, .quick, #chat-input, .notes';
+  $('ask').addEventListener('touchmove', (e) => { if (!e.target.closest(SCROLLABLE)) e.preventDefault(); }, { passive: false });
+  // 電腦用滑鼠滾輪也能左右捲動建議問題
+  $('quick').addEventListener('wheel', (e) => { const q = $('quick'); if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && q.scrollWidth > q.clientWidth) { q.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  $('chat-backdrop').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  $('ask-fab').onclick = () => ($('ask').hidden ? openChat() : closeChat());
+  $('chat-close').onclick = () => closeChat();
+  $('chat-backdrop').onclick = () => closeChat();
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ask').hidden) closeChat(); });
+  if (hasGsHistory()) google.script.history.setChangeHandler(() => { if (pushed) closeChat(true); });
+  window.addEventListener('popstate', () => { if (pushed) closeChat(true); });
+  document.querySelectorAll('.bottom-nav a').forEach((a) => a.addEventListener('click', () => closeChat(), true));
+
+  $('replan-btn').onclick = () => {
+    const b = $('replan-btn'), st = $('chat-status');
+    st.className = 'status'; st.textContent = '';
+    if (!canRun()) { st.textContent = '預覽模式不能重排'; return; }
+    b.disabled = true; b.innerHTML = icon('refresh', 'sm spin') + '教練重排中…約 30 秒';
+    const reset = () => { b.disabled = false; b.innerHTML = icon('calendar', 'sm') + '依剛剛說的重排本週'; };
+    google.script.run
+      .withSuccessHandler((s) => {
+        reset(); S.data.advice = JSON.parse(s); renderCoach({ text: '已依你在對話裡說的重排本週' });
+        st.textContent = '已重排。收起對話就能看到新的「本週安排」和下次課表。';
+      })
+      .withFailureHandler((e) => { reset(); st.className = 'status err'; st.textContent = '沒有重排：' + (e.message || e); })
+      .replanFromChat();
+  };
+  function autosize() { const t = $('chat-input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; }
+  $('chat-form').addEventListener('submit', (e) => { e.preventDefault(); send($('chat-input').value); });
+  $('chat-input').addEventListener('input', autosize);
+  $('chat-input').addEventListener('keydown', (e) => {
+    // 電腦上 Enter 送出、Shift+Enter 換行；注音選字中不送；手機用送出鍵
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && window.innerWidth >= 720) { e.preventDefault(); send($('chat-input').value); }
+  });
+
+  // ---------- 導覽：標出目前在哪一段 ----------
+  function watchSections() {
+    const links = Array.from(document.querySelectorAll('.tabs a, .bottom-nav a'));
+    const mark = (id) => links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+    // 依目前捲動位置標出所在段落（畫面 40% 高度那條線落在哪段）
+    const ids = window.innerWidth >= 1000 ? ['today', 'insight', 'data'] : ['today', 'goals', 'insight', 'data'];
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.4;
+      let cur = 'today';
+      ids.forEach((id) => { if ($(id).getBoundingClientRect().top <= line) cur = id; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = 'data';
+      mark(cur);
+    };
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    update();
+    // Apps Script 把頁面放在框架裡、連結預設開在最外層：#錨點會把整頁換成空白網址，所以自己捲動
+    links.forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = a.getAttribute('href').slice(1), el = $(id);
+      if (!el) return;
+      const top = id === 'today' ? 0 : el.getBoundingClientRect().top + window.scrollY - (document.querySelector('.top').offsetHeight + 12);
+      window.scrollTo({ top, behavior: 'smooth' });
+    }));
+  }
+
+  // ---------- 立即同步 ----------
+  const SYNC_LABEL = () => icon('refresh', 'sm') + '立即同步';
+  function setUpdated(data) { $('updated').innerHTML = `資料更新到 ${esc(data.updated)}・<a href="${esc(data.sheetUrl)}">打開試算表</a>`; }
+  function syncNowClick() {
+    const b = $('sync-btn');
+    if (!canRun()) { renderCoach({ text: '預覽模式不能同步' }); return; }
+    if (b.disabled) return;
+    b.disabled = true; b.innerHTML = icon('refresh', 'sm spin') + '同步中…';
+    renderCoach({ text: '正在向 Garmin 抓最新資料，再用最新的睡眠和 HRV 更新建議，大約 1–2 分鐘，可以先看別的…' });
+    const done = () => { b.disabled = false; b.innerHTML = SYNC_LABEL(); };
+    google.script.run
+      .withSuccessHandler((s) => {
+        done();
+        const data = JSON.parse(s), r = data.syncResult || {};
+        S.data = data;
+        let text, err = false;
+        if (r.result === '失敗') { text = '同步失敗：' + (r.message || '請稍後再試'); err = true; }
+        else {
+          text = r.result === '部分成功' ? '已同步，但有些資料沒抓到：' + r.message : '已同步到最新';
+          if (r.coach === 'ok') text += '，建議已用最新的睡眠和 HRV 更新。';
+          else if (r.coach) { text += '。' + r.coach; err = /沒有產生/.test(r.coach); }
+          else text += '。';
+        }
+        renderCoach({ text, err }); renderGoals(); renderChat(); setUpdated(data); render();
+      })
+      .withFailureHandler((e) => { done(); renderCoach({ text: '沒有同步：' + (e.message || e), err: true }); })
+      .syncNow();
+  }
+  $('sync-btn').innerHTML = SYNC_LABEL();
+  $('sync-btn').onclick = syncNowClick;
+
+  function init(data) {
+    S.data = data;
+    renderCoach();
+    renderGoals();
+    renderChat();
+    setUpdated(data);
+    $('loading').style.display = 'none';
+    applyTheme();
+    watchSections();
+  }
+  function fail(msg) { $('loading').innerHTML = `<div class="err">讀取失敗：${esc(msg)}</div>`; }
+
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler((s) => { try { init(JSON.parse(s)); } catch (e) { fail(e.message); } }).withFailureHandler((e) => fail(e.message || String(e))).getDashboardData();
+  } else if (window.MOCK_DATA) {
+    init(window.MOCK_DATA);
+  } else {
+    fail('找不到資料來源');
+  }
+})();
+</script>
+</body>
+</html>

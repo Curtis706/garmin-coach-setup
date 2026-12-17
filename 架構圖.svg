@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="100%" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5b5b57"/>
+    </marker>
+    <style>
+      .t { font-size: 15px; font-weight: 700; fill: #1f1f1d; }
+      .s { font-size: 13px; fill: #4a4a46; }
+      .xs { font-size: 12px; fill: #6b6b66; }
+      .h { font-size: 17px; font-weight: 700; fill: #1f1f1d; }
+      .tile { fill: #ffffff; stroke: #d6d6cf; stroke-width: 1.2; }
+      .ln { stroke: #5b5b57; stroke-width: 1.8; fill: none; }
+      .lbl { font-size: 12px; fill: #257de0; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="800" fill="#faf9f6"/>
+  <text x="30" y="34" font-size="22" font-weight="700" fill="#1f1f1d">我的跑步教練：系統架構</text>
+  <text x="30" y="58" class="s">每個人一套，全部在自己的 Google 帳號裡；金鑰只放在「指令碼屬性」，不在程式碼、試算表或紀錄裡</text>
+
+  <!-- 左：Garmin、使用者 -->
+  <rect x="30" y="110" width="220" height="70" rx="12" class="tile"/>
+  <text x="48" y="140" class="t">Garmin 手錶</text>
+  <text x="48" y="162" class="s">跑步、騎車、睡眠、HRV…</text>
+  <path d="M140 180 V 214" class="ln" marker-end="url(#a)"/>
+  <text x="150" y="203" class="xs">手錶自動同步</text>
+
+  <rect x="30" y="218" width="220" height="96" rx="12" class="tile"/>
+  <text x="48" y="246" class="t">Garmin Connect</text>
+  <text x="48" y="268" class="s">Garmin Personal API</text>
+  <text x="48" y="290" class="xs">用你的個人 API 金鑰換 token</text>
+
+  <rect x="30" y="430" width="220" height="96" rx="12" class="tile"/>
+  <text x="48" y="458" class="t">你（手機／電腦瀏覽器）</text>
+  <text x="48" y="480" class="s">打開儀表板網址</text>
+  <text x="48" y="502" class="xs">只有你自己的帳號登得進去</text>
+
+  <!-- 中：Google 帳號 -->
+  <rect x="290" y="80" width="620" height="690" rx="18" fill="none" stroke="#9a9a93" stroke-width="1.5" stroke-dasharray="7 6"/>
+  <text x="310" y="104" class="xs" font-weight="700">你自己的 Google 帳號（別人看不到）</text>
+
+  <rect x="306" y="116" width="588" height="402" rx="14" fill="#eef4fc" stroke="#257de0" stroke-width="1.5"/>
+  <text x="324" y="144" class="h">Google Apps Script 專案「我的跑步教練」</text>
+
+  <rect x="322" y="158" width="276" height="84" rx="10" class="tile"/>
+  <text x="338" y="184" class="t">Main.gs　同步</text>
+  <text x="338" y="206" class="s">換 token、抓 Garmin 資料、補抓、</text>
+  <text x="338" y="226" class="s">寫進試算表、失敗寄信</text>
+
+  <rect x="606" y="158" width="276" height="84" rx="10" class="tile"/>
+  <text x="622" y="184" class="t">Logic.gs　計算</text>
+  <text x="622" y="206" class="s">Zone 2／3 配速、步頻、</text>
+  <text x="622" y="226" class="s">有氧脫鉤、EF、每週彙整</text>
+
+  <rect x="322" y="252" width="276" height="84" rx="10" class="tile"/>
+  <text x="338" y="278" class="t">Coach.gs　AI 教練</text>
+  <text x="338" y="300" class="s">今日建議、本週 7 天安排、</text>
+  <text x="338" y="320" class="s">問教練對話、教練筆記</text>
+
+  <rect x="606" y="252" width="276" height="84" rx="10" class="tile"/>
+  <text x="622" y="278" class="t">Goals.gs　我的目標</text>
+  <text x="622" y="300" class="s">主要運動、目標日期、每週天數、</text>
+  <text x="622" y="320" class="s">其他運動安排</text>
+
+  <rect x="322" y="346" width="276" height="84" rx="10" class="tile"/>
+  <text x="338" y="372" class="t">Web.gs ＋ Dashboard.html</text>
+  <text x="338" y="394" class="s">網頁儀表板：讀試算表、畫圖表、</text>
+  <text x="338" y="414" class="s">目標表單、問教練對話框</text>
+
+  <rect x="606" y="346" width="276" height="84" rx="10" fill="#fff6e0" stroke="#d28e05" stroke-width="1.5"/>
+  <text x="622" y="372" class="t">🔒 指令碼屬性（只放這裡）</text>
+  <text x="622" y="394" class="s">GARMIN_PERSONAL_API_KEY</text>
+  <text x="622" y="414" class="s">ANTHROPIC_API_KEY</text>
+
+  <rect x="322" y="440" width="560" height="62" rx="10" class="tile"/>
+  <text x="338" y="466" class="t">觸發器</text>
+  <text x="338" y="488" class="s">6–7 點 dailyRun、23:59 eveningRun；儀表板也可按「立即同步」；第一次補抓時每小時一輪</text>
+
+  <!-- 試算表 -->
+  <path d="M600 518 V 552" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="612" y="540" class="lbl">讀／寫</text>
+  <rect x="306" y="556" width="588" height="198" rx="14" fill="#eefaf6" stroke="#00a888" stroke-width="1.5"/>
+  <text x="324" y="584" class="h">Google 試算表「Garmin 運動數據」</text>
+  <g font-size="13" fill="#1f1f1d">
+    <rect x="322" y="600" width="106" height="34" rx="8" class="tile"/><text x="375" y="622" text-anchor="middle">跑步紀錄</text>
+    <rect x="436" y="600" width="106" height="34" rx="8" class="tile"/><text x="489" y="622" text-anchor="middle">其他運動</text>
+    <rect x="550" y="600" width="106" height="34" rx="8" class="tile"/><text x="603" y="622" text-anchor="middle">每日身體</text>
+    <rect x="664" y="600" width="106" height="34" rx="8" class="tile"/><text x="717" y="622" text-anchor="middle">每週彙整</text>
+    <rect x="778" y="600" width="106" height="34" rx="8" class="tile"/><text x="831" y="622" text-anchor="middle">目標</text>
+    <rect x="322" y="642" width="106" height="34" rx="8" class="tile"/><text x="375" y="664" text-anchor="middle">AI建議</text>
+    <rect x="436" y="642" width="106" height="34" rx="8" class="tile"/><text x="489" y="664" text-anchor="middle">教練對話</text>
+    <rect x="550" y="642" width="106" height="34" rx="8" class="tile"/><text x="603" y="664" text-anchor="middle">教練筆記</text>
+    <rect x="664" y="642" width="106" height="34" rx="8" class="tile"/><text x="717" y="664" text-anchor="middle">設定</text>
+    <rect x="778" y="642" width="106" height="34" rx="8" class="tile"/><text x="831" y="664" text-anchor="middle">執行紀錄</text>
+  </g>
+  <text x="324" y="704" class="s">所有數據、目標、對話都存在這裡，你可以直接打開看、改或刪。</text>
+  <text x="324" y="726" class="xs">「設定」分頁可以改心率區間、補抓天數、金鑰到期日、通知信箱。</text>
+
+  <!-- 右：Claude、Gmail -->
+  <rect x="950" y="232" width="220" height="118" rx="12" class="tile"/>
+  <text x="968" y="260" class="t">Claude API（Anthropic）</text>
+  <text x="968" y="282" class="s">用你自己的金鑰</text>
+  <text x="968" y="304" class="xs">只送：訓練和身體數據、目標、</text>
+  <text x="968" y="322" class="xs">教練筆記、對話</text>
+  <text x="968" y="340" class="xs">不送：金鑰、姓名、信箱</text>
+
+  <rect x="950" y="420" width="220" height="82" rx="12" class="tile"/>
+  <text x="968" y="448" class="t">Gmail 通知</text>
+  <text x="968" y="470" class="s">同步失敗、</text>
+  <text x="968" y="490" class="s">金鑰快到期時寄信給你</text>
+
+  <!-- 連線 -->
+  <path d="M250 266 H 286 V 200 H 318" class="ln" marker-end="url(#a)"/>
+  <text x="258" y="194" class="lbl">①</text>
+  <path d="M250 478 H 286 V 388 H 318" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="258" y="380" class="lbl">④</text>
+  <path d="M882 294 H 916 V 291 H 946" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="912" y="282" class="lbl">③</text>
+  <path d="M894 470 H 946" class="ln" marker-end="url(#a)"/>
+
+  <!-- 流程說明 -->
+  <text x="950" y="566" class="h">每天怎麼運作</text>
+  <g class="s">
+    <text x="950" y="594">① 早上 6–7 點，Main.gs 用指令碼</text>
+    <text x="968" y="614">屬性的金鑰向 Garmin 抓資料</text>
+    <text x="950" y="640">② Logic.gs 算指標，寫進試算表</text>
+    <text x="950" y="666">③ Coach.gs 把數據和目標送給</text>
+    <text x="968" y="686">Claude，存回「AI建議」</text>
+    <text x="950" y="712">④ 你打開儀表板，看建議、</text>
+    <text x="968" y="732">改目標、問教練</text>
+  </g>
+</svg>
