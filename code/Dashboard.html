@@ -931,7 +931,7 @@
         lineStyle: { width: 2, color: s1 }, itemStyle: { color: s1 } }];
       o.tooltip.formatter = (ps) => {
         const r = daily[ps[0].dataIndex];
-        return `<b>${md(r.date)}</b><br>睡眠：${fmt(r.sleep, 1)} 小時（分數 ${fmt(r.sleepScore)}）<br>安靜心率：${fmt(r.rhr)} bpm<br>HRV：${fmt(r.hrv)} ms ${r.hrvStatus ? '・' + esc(r.hrvStatus) : ''}<br>身體能量：${fmt(r.bbMin)}–${fmt(r.bbMax)}・壓力 ${fmt(r.stress)}・步數 ${fmt(r.steps)}${r.vo2 != null ? '<br>VO2max：' + fmt(r.vo2, 1) : ''}${r.ready != null ? '<br>手錶準備度：' + fmt(r.ready) : ''}`;
+        return `<b>${md(r.date)}</b><br>睡眠：${fmt(r.sleep, 1)} 小時（分數 ${fmt(r.sleepScore)}）<br>安靜心率：${fmt(r.rhr)} bpm<br>HRV：${fmt(r.hrv)} ms ${r.hrvStatus ? '・' + esc(r.hrvStatus) : ''}<br>身體能量：${fmt(r.bbMin)}–${fmt(r.bbMax)}・壓力 ${fmt(r.stress)}・步數 ${fmt(r.steps)}${r.vo2 != null ? '<br>VO2max：' + fmt(r.vo2, 1) : ''}${r.ready != null ? '<br>手錶顯示訓練準備度：' + fmt(r.ready) : ''}`;
       };
       if (extra) extra(o);
       c.setOption(o, true);
@@ -1214,12 +1214,12 @@
     const msg = readyState.msg ? `<span class="${readyState.msg.err ? 'err' : 'hint2'}">${esc(readyState.msg.text)}</span>` : '';
     if (v != null && !readyState.editing) {
       const regen = readyState.justSaved && S.data.advice && S.data.aiReady ? `<button type="button" class="lnk" id="ready-regen">讓教練用這個分數重看今天</button>` : '';
-      el.innerHTML = `<span>手錶準備度 <b>${fmt(v)}</b></span><button type="button" class="lnk" id="ready-edit">改</button>${regen}${msg}`;
+      el.innerHTML = `<span>手錶顯示訓練準備度 <b>${fmt(v)}</b></span><button type="button" class="lnk" id="ready-edit">改</button>${regen}${msg}`;
       $('ready-edit').onclick = () => { readyState.editing = true; readyState.msg = null; renderReady(); };
       const rg = $('ready-regen'); if (rg) rg.onclick = () => { readyState.justSaved = false; const b = $('coach-btn'); if (b) b.click(); };
       return;
     }
-    el.innerHTML = `<label for="ready-input">手錶準備度</label><input id="ready-input" type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" value="${v != null ? v : ''}">` +
+    el.innerHTML = `<label for="ready-input">手錶顯示訓練準備度</label><input id="ready-input" type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" value="${v != null ? v : ''}">` +
       `<button type="button" class="btn-s" id="ready-save">記下</button>` +
       (v != null ? `<button type="button" class="lnk" id="ready-clear">清掉</button>` : '') +
       (msg || `<span class="hint2">選填，沒填教練照 HRV 和睡眠判斷</span>`);
