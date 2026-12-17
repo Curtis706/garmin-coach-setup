@@ -1251,7 +1251,7 @@
     const b = $('coach-btn'); if (!b) return;
     b.onclick = () => {
       if (!canRun()) { renderCoach({ text: '預覽模式不能產生建議' }); return; }
-      b.disabled = true; b.innerHTML = icon('refresh', 'sm') + '產生中…約 30 秒';
+      b.disabled = true; b.innerHTML = icon('refresh', 'sm') + '產生中…約 1 分鐘';
       google.script.run
         .withSuccessHandler((s) => { S.data.advice = JSON.parse(s); renderCoach({ text: '已更新' }); })
         .withFailureHandler((e) => renderCoach({ text: '沒有產生：' + (e.message || e), err: true }))
@@ -1473,7 +1473,7 @@
     const b = $('replan-btn'), st = $('chat-status');
     st.className = 'status'; st.textContent = '';
     if (!canRun()) { st.textContent = '預覽模式不能重排'; return; }
-    b.disabled = true; b.innerHTML = icon('refresh', 'sm spin') + '教練重排中…約 30 秒';
+    b.disabled = true; b.innerHTML = icon('refresh', 'sm spin') + '教練重排中…約 1 分鐘';
     const reset = () => { b.disabled = false; b.innerHTML = icon('calendar', 'sm') + '依剛剛說的重排本週'; };
     google.script.run
       .withSuccessHandler((s) => {

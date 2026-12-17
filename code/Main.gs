@@ -16,6 +16,8 @@ const BASE_URL = 'https://personal.connectapi.garmin.com';
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 const KEY_PROP = 'GARMIN_PERSONAL_API_KEY';
 const MAX_RUN_MS = 5 * 60 * 1000;   // 快到 5 分鐘就存進度停下
+// 這次執行從什麼時候開始（Apps Script 一次最多 6 分鐘）：同步花太久時，AI 教練改用快的設定或留到下一輪
+let RUN_STARTED_MS = 0;
 const WINDOW_DAYS = 14;              // 每次處理 14 天一段
 
 const SHEET = {
@@ -313,6 +315,7 @@ function resetAndRecomputeAll() {
 // ======================================================================
 
 function dailyRun() {
+  RUN_STARTED_MS = Date.now();
   // 舊版只有早上的觸發器：在這裡補上晚上的（從觸發器執行，新觸發器才會跟著最新程式碼）
   try { ensureEveningTrigger_(); } catch (e) { /* 略過 */ }
   runSync_('每日');
@@ -330,6 +333,7 @@ function installEveningTrigger() {
 
 /** 晚上 23:59 左右：同步當天的運動；當天有新的訓練才重新產生建議（排明天和本週）。 */
 function eveningRun() {
+  RUN_STARTED_MS = Date.now();
   runSync_('晚間');
   try { dailyCoach_('evening'); } catch (e) { writeLog_(null, 'AI教練', '', '', '', '失敗', redact_(e && e.message, [])); }
 }
@@ -339,6 +343,7 @@ function eveningRun() {
  * 回傳整份儀表板資料（JSON），多一個 syncResult。
  */
 function syncNow() {
+  RUN_STARTED_MS = Date.now();
   const sync = runSync_('立即同步', { recentOnly: true });
   if (sync.busy) throw new Error('另一輪同步正在進行，請一兩分鐘後再試');
   let coach = '';

@@ -19,6 +19,8 @@ const AI_COLS = [
   ['內容JSON', '儀表板讀這欄', false],
 ];
 const AI_COOLDOWN_MS = 2 * 60 * 1000; // 手動重新產生至少隔 2 分鐘
+// 每天的建議多想一點（medium）；逾時就改用 low 再試一次。問教練對話維持 low，回得快。
+const ADVICE_EFFORT = 'medium';
 
 const AI_SYSTEM = [
   '你是一位耐力運動教練，幫一位業餘運動者看懂 Garmin 數據，並排下一次訓練。他可能跑步、騎車、游泳、重訓或做其他運動。用台灣繁體中文、口語、短句。',
@@ -47,6 +49,7 @@ const AI_SYSTEM = [
   '- trend.actions 是接下來 2–4 週最重要的 2–3 件事，要能照著做、能檢查：寫清楚次數或強度、用數字寫目標和期限、說看哪張圖。previousActions 裡還在進行、方向也還對的行動就沿用（同樣的說法和目標），不要每天換新目標；做到了或不適合了才換。',
   '- actionReview：逐項對照 previousActions 和它設定之後的實際數據，判斷 done／partial／missed，設定不到 5 天或數據還不夠就是 tooEarly；evidence 引用數字，並說接下來繼續、調整或換掉。沒有 previousActions 就給空陣列。',
   '- chartNotes：儀表板每張圖下面的一行解讀，key 是 pace（同心率的 Zone 2／3 配速）、low（Zone 2–3 時間比例）、dist（每週跑步距離）、cad（步頻）、dyn（跑步動態：觸地時間、移動參數比）、zone（每週心率區間分鐘）、train（每週所有運動的訓練時間）、sleep、hrv、rhr、vo2。take 說最近 4–8 週的趨勢代表什麼（引用數字），todo 說所以要怎麼做；和 trend.actions 一致。沒有數據的圖就不要寫。',
+  '- bestEffortsLast6Months 是最近半年各距離最快的兩次跑步（自動挑的，不一定是全力跑）。估目前的比賽能力、設定各強度配速和判斷目標合不合理時要參考：hr 接近最大心率、hiPct 高、rpe 高的才當全力表現；都不是全力跑就說明只能保守估計。距離越接近目標賽事的越有參考價值。',
   '- recoveryLast14Days 的 garminReadiness 是使用者自己從手錶抄來的 Garmin 訓練準備度（1–100；Garmin 分級：1–24 很低、25–49 低、50–74 中等、75–94 高、95–100 最佳）。有值時當作 Garmin 綜合判斷的重要參考，並和 HRV、睡眠、安靜心率交叉比對，矛盾時說明採信哪個；今天的值偏低就把今天的強度往下調。大多數日子會是空的，這是正常的：沒值就照 HRV、睡眠、安靜心率、身體能量判斷，不要提醒、要求或暗示使用者去填。',
   '- planReview 是過去 7 天到今天，每天原本排的課（planned，來自當時的建議）和實際做的（done）。先看有沒有照計畫：漏掉的是關鍵課（長跑、長騎、品質課）就視恢復挪到這週其他天，漏掉輕鬆課就算了，不要硬塞補回來，也不要因此加量；多做或做得比排的硬，後面要減。在 trend 或 week 的 note 裡簡短說明怎麼調整的。',
   '- feel 和 rpe 是跑者跑完在手錶上填的主觀感覺（rpe 1–10，越高越累）。和心率數據一起看：心率不高但 rpe 8 以上、或連續兩次感覺差，代表累積疲勞，接下來要減量或多休息；感覺好且恢復指標正常才加量。',
@@ -245,7 +248,9 @@ function callClaude_(key, body) {
         muteHttpExceptions: true,
       });
     } catch (e) {
-      if (attempt === 2) throw new Error('連不到 Claude：' + redact_(e && e.message, [key]));
+      const m = redact_(e && e.message, [key]);
+      if (/time ?out|timed out|逾時/i.test(m)) { const t = new Error('Claude 回應太久（逾時）：' + m); t.timeout = true; throw t; }
+      if (attempt === 2) throw new Error('連不到 Claude：' + m);
       continue;
     }
     code = resp.getResponseCode();
@@ -291,6 +296,13 @@ function latestActivity_(data) {
   return all.length ? all[all.length - 1] : null;
 }
 
+/** 同一次執行裡同步已經花掉的時間：超過 2.5 分鐘改用 low；超過 4.5 分鐘就不產生（會被 6 分鐘上限切斷）。 */
+function adviceEffort_() {
+  const used = RUN_STARTED_MS ? Date.now() - RUN_STARTED_MS : 0;
+  if (used > 4.5 * 60 * 1000) throw new Error('這輪同步花太久，建議留到下一輪再產生');
+  return used > 2.5 * 60 * 1000 ? 'low' : ADVICE_EFFORT;
+}
+
 function generateAdvice_(trigger) {
   const key = aiKey_();
   const ss = openSs_();
@@ -308,9 +320,9 @@ function generateAdvice_(trigger) {
 
   const body = {
     model: AI_MODEL,
-    max_tokens: 16000,
+    max_tokens: 32000,
     system: AI_SYSTEM,
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: AI_SCHEMA } },
+    output_config: { effort: adviceEffort_(), format: { type: 'json_schema', schema: AI_SCHEMA } },
     fallbacks: 'default',
     messages: [{
       role: 'user',
@@ -319,7 +331,14 @@ function generateAdvice_(trigger) {
     }],
   };
 
-  const res = callClaude_(key, body);
+  let res;
+  try {
+    res = callClaude_(key, body);
+  } catch (err) {
+    if (!err.timeout || body.output_config.effort === 'low') throw err;
+    body.output_config.effort = 'low'; // 想太久被 Apps Script 切斷：改用 low 再試一次
+    res = callClaude_(key, body);
+  }
   const json = res.json;
   const advice = JSON.parse(res.text);
 
@@ -352,6 +371,20 @@ function coachInput_(data, today) {
       z2Pace: r.z2Pace, z3Pace: r.z3Pace, ef: r.ef, decoupling: r.decoupling, trainingEffect: r.te, load: r.load,
       feel: r.feel, rpe: r.rpe, gctMs: r.gct, vertOscCm: r.vo, strideM: r.stride, vertRatioPct: r.vr };
   };
+  // 最近半年各距離最快的兩次（不一定是全力跑，教練看心率、rpe 判斷），讓教練估目前能力
+  const half = addDays_(today, -182);
+  const BANDS = [[3, 6, '5K 左右'], [6, 9, '8K 左右'], [9, 13, '10K 左右'], [13, 18, '15K 左右'], [18, 25, '半馬左右'], [25, 60, '25K 以上']];
+  const bestEfforts = [];
+  BANDS.forEach(function (b) {
+    const rs = runs.filter(function (r) { return r.date >= half && r.km >= b[0] && r.km < b[1] && r.min > 0; })
+      .map(function (r) { return { r: r, spk: r.min * 60 / r.km }; })
+      .sort(function (x, y) { return x.spk - y.spk; }).slice(0, 2);
+    rs.forEach(function (x) {
+      const r = x.r;
+      bestEfforts.push({ band: b[2], date: r.date, km: r.km, min: r.min, pace: r.pace, hr: r.hr, maxHr: r.maxHr,
+        hiPct: r.hiPct, walkMin: r.walkMin, climb: r.climb, feel: r.feel, rpe: r.rpe });
+    });
+  });
   const vo2 = daily.filter(function (d) { return d.vo2 != null; });
   const vo2Then = vo2.filter(function (d) { return d.date <= addDays_(today, -90); }).pop();
   return {
@@ -369,6 +402,7 @@ function coachInput_(data, today) {
     runsLast28Days: runs.filter(function (r) { return r.date >= since && r !== last; }).map(trimRun),
     otherActivitiesLast28Days: (data.others || []).filter(function (o) { return o.date >= since; }).map(trimOther),
     weeklyLast8: weekly.slice(-8),
+    bestEffortsLast6Months: bestEfforts,
     recoveryLast14Days: daily.slice(-14).map(function (d) {
       return { date: d.date, sleepH: d.sleep, sleepScore: d.sleepScore, rhr: d.rhr, rhr7: d.rhr7,
         hrv: d.hrv, hrvBaseline: [d.hrvLo, d.hrvHi], hrvStatus: d.hrvStatus, bodyBatteryMax: d.bbMax, stress: d.stress,
