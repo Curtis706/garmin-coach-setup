@@ -310,7 +310,7 @@ function generateAdvice_(trigger) {
   if (!data.runs.length && !(data.others || []).length) throw new Error('試算表裡還沒有運動紀錄');
   const input = coachInput_(data, today_());
   input.coachNotes = activeNotes_(ss).map(function (n) { return { id: n.id, since: n.created.slice(0, 10), text: n.text }; });
-  input.recentChat = recentChat_(ss, 10, 14).map(function (m) { return { at: m.at, who: m.role, text: m.text }; });
+  input.recentChat = chatForCoach_(ss, CHAT_HISTORY, 14).map(function (m) { return { at: m.at, who: m.role, text: m.text }; });
   input.planReview = planReview_(ss, data, today_());
   input.previousActions = previousActions_(ss, today_());
   const run = latestActivity_(data);
@@ -532,7 +532,8 @@ const NOTE_COLS = [
   ['更新時間', '', true],
 ];
 const CHAT_MAX_CHARS = 600;
-const CHAT_HISTORY = 12;     // 每次附上最近幾則對話
+const CHAT_HISTORY = 30;     // 給教練看的對話：今天的全部，再往回補到總共這麼多則
+const CHAT_TODAY_MAX = 80;   // 今天聊非常多時的安全上限
 
 const CHAT_RULES = [
   '',
@@ -584,7 +585,7 @@ function askCoach(question, imagesJson) {
   };
 
   // 最近的對話接在前面；第一則一定要是跑者說的
-  const history = recentChat_(ss, CHAT_HISTORY, 30);
+  const history = chatForCoach_(ss, CHAT_HISTORY, 30);
   while (history.length && history[0].role !== '你') history.shift();
   const messages = history.map(function (m) { return { role: m.role === '你' ? 'user' : 'assistant', content: m.text }; });
   messages.push({ role: 'user', content: images.length
@@ -639,6 +640,22 @@ function readChat_(ss) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues()
     .filter(function (r) { return r[2] !== '' && r[2] != null; })
     .map(function (r) { const t = cellTime_(r[0]); return { at: t.text, ms: t.ms, role: String(r[1]), text: String(r[2]) }; });
+}
+
+/**
+ * 給教練看的對話：今天說的全部帶上（最多 CHAT_TODAY_MAX 則），
+ * 再從 days 天內較早的對話往回補，總共到 n 則為止。
+ */
+function chatForCoach_(ss, n, days) {
+  const today = today_();
+  const since = Date.now() - days * 864e5;
+  const all = readChat_(ss).filter(function (m) { return m.ms == null || m.ms >= since; });
+  const isToday = function (m) { return String(m.at).slice(0, 10) === today; };
+  const todays = all.filter(isToday).slice(-CHAT_TODAY_MAX);
+  const earlier = all.filter(function (m) { return !isToday(m); });
+  const k = Math.max(0, n - todays.length);
+  return (k ? earlier.slice(-k) : []).concat(todays)
+    .map(function (m) { return { at: m.at, role: m.role, text: m.text }; });
 }
 
 /** 最近 n 則、days 天內的對話。 */
