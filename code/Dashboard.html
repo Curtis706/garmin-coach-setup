@@ -222,6 +222,24 @@
   .pt-metric { font-weight: 700; }
   .pt-value { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 14px; }
   .pt-meaning { font-size: 14px; margin-top: 4px; color: var(--text-secondary); }
+  .acts, .review { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); }
+  .acts h4, .review h4 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .acts h4 .i { color: var(--series-1); }
+  .acts ol { margin: 0; padding-left: 20px; }
+  .acts li { margin: 0 0 10px; } .acts li:last-child { margin-bottom: 0; }
+  .acts .a { font-weight: 700; }
+  .acts .t, .acts .c { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+  .acts .c a, .cnote-go { color: var(--series-1); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .review .r { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .review .r:first-of-type { border-top: 0; }
+  .review .r .ev { color: var(--text-secondary); }
+  .cnote { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 14px; }
+  .cnote .todo { color: var(--text-secondary); }
+  .mini2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .mini2 > div { min-width: 0; }
+  .mini-t { font-size: 13px; color: var(--text-secondary); margin: 2px 0 0; }
+  .card.flash { outline: 2px solid var(--series-1); outline-offset: 2px; transition: outline-color .6s; }
+  @media (max-width: 719px) { .mini2 { grid-template-columns: 1fr; gap: 4px; } }
   details.more > summary { list-style: none; cursor: pointer; color: var(--series-1); font-size: 14px; padding: 12px 0 0; border-top: 1px solid var(--border); }
   details.more > summary::-webkit-details-marker { display: none; }
   details.more[open] > summary { display: none; }
@@ -437,6 +455,14 @@
         <div class="chart" id="c-zone" role="img" aria-label="每週心率區間"></div>
       </div>
       <div class="card wide">
+        <h3>跑步動態（跑姿）</h3>
+        <div class="hint">每週平均。移動參數比越低越省力；觸地時間越短越有彈性。配速不同數值本來就會變，看自己的趨勢。</div>
+        <div class="mini2">
+          <div><div class="mini-t">移動參數比 %</div><div class="chart short" id="c-dyn-vr" role="img" aria-label="每週移動參數比"></div></div>
+          <div><div class="mini-t">觸地時間 ms</div><div class="chart short" id="c-dyn-gct" role="img" aria-label="每週觸地時間"></div></div>
+        </div>
+      </div>
+      <div class="card wide">
         <h3>每週訓練時間（所有運動）</h3>
         <div class="hint">小時。跑步以外的運動也會累積疲勞，教練排課表時會一起看。</div>
         <div class="chart" id="c-train" role="img" aria-label="每週各運動訓練時間"></div>
@@ -590,6 +616,7 @@
         z3: paceSec(sw.z3Pace) ?? median(rs.map((r) => paceSec(r.z3Pace))),
         cadRun: mean(rs.map((r) => r.cadRun)),
         cadGarmin: mean(rs.map((r) => r.cadGarmin)),
+        gct: mean(rs.map((r) => r.gct)), vr: mean(rs.map((r) => r.vr)), vo: mean(rs.map((r) => r.vo)), stride: mean(rs.map((r) => r.stride)),
         zones, bySport,
         otherMin: sum(os.map((o) => o.min)),
         trainMin: sum(Object.values(bySport)),
@@ -840,6 +867,21 @@
     zone.setOption(oz, true);
     onWeekClick(zone, weeks);
 
+    // 5b. 跑步動態：兩張小圖（單位不同，不共用 y 軸）
+    const dynTip = (ps) => { const w = W[ps[0].dataIndex]; return `<b>${md(w.week)} 那週</b><br>移動參數比：${fmt(w.vr, 1)}%<br>觸地時間：${fmt(w.gct)} ms<br>垂直振幅：${fmt(w.vo, 1)} cm<br>步幅：${fmt(w.stride, 2)} m`; };
+    [['c-dyn-vr', 'vr', '移動參數比', 1], ['c-dyn-gct', 'gct', '觸地時間', 0]].forEach(([id, key, name, dp]) => {
+      const c = chart(id, 'weekly'), o = baseOption(weeks);
+      o.grid = window.innerWidth < 720 ? { left: 36, right: 8, top: 12, bottom: 26 } : { left: 44, right: 12, top: 12, bottom: 28 };
+      o.yAxis = Object.assign(o.yAxis, { scale: true });
+      o.tooltip.formatter = dynTip;
+      const vals = W.map((w) => w[key] == null ? null : +w[key].toFixed(dp));
+      o.series = [{ name, type: 'line', data: vals, connectNulls: true, symbol: 'circle', symbolSize: 8,
+        lineStyle: { width: 2, color: s1 }, itemStyle: { color: s1, borderColor: css('--surface-1'), borderWidth: 2 }, markArea: weekMarkArea() }];
+      if (!vals.some((v) => v != null)) o.graphic = [{ type: 'text', left: 'center', top: 'middle', style: { text: '這段期間沒有跑步動態（手錶要支援）', fill: text2, fontSize: 13 } }];
+      c.setOption(o, true);
+      onWeekClick(c, weeks);
+    });
+
     // 6. 每週訓練時間（所有運動）
     const train = chart('c-train', 'weekly');
     const ot = baseOption(weeks);
@@ -1045,6 +1087,42 @@
       (rest.length ? `<details class="more"><summary>看其他 ${rest.length} 項</summary>${rest.map(pointHtml).join('')}</details>` : '');
   }
 
+  // ---------- 趨勢：接下來怎麼做、上次做到沒有、每張圖的解讀 ----------
+  const CHART_EL = { pace: 'c-pace', low: 'c-low', dist: 'c-dist', cad: 'c-cad', dyn: 'c-dyn-vr', zone: 'c-zone', train: 'c-train', sleep: 'c-sleep', hrv: 'c-hrv', rhr: 'c-rhr', vo2: 'c-vo2' };
+  const REVIEW = { done: ['good', '✓ 做到'], partial: ['watch', '! 差一點'], missed: ['bad', '✕ 沒做到'], tooEarly: ['neutral', '・ 還太早'] };
+  function actionsHtml(list) {
+    if (!list || !list.length) return '';
+    return `<div class="acts"><h4>${icon('target', 'sm')}接下來 2–4 週怎麼做</h4><ol>` + list.map((a) =>
+      `<li><div class="a">${esc(a.action)}</div><div class="t">目標：${esc(a.target)}</div>` +
+      `<div class="c">檢查：${esc(a.check)}${CHART_EL[a.chart] ? ` <a data-chart="${esc(a.chart)}">看圖</a>` : ''}</div></li>`).join('') + '</ol></div>';
+  }
+  function reviewHtml(list) {
+    if (!list || !list.length) return '';
+    return `<div class="review"><h4>上次的行動做到了嗎</h4>` + list.map((r) => {
+      const t = REVIEW[r.status] || REVIEW.tooEarly;
+      return `<div class="r"><span class="tag ${t[0]}">${t[1]}</span><div><div>${esc(r.action)}</div><div class="ev">${esc(r.evidence)}</div></div></div>`;
+    }).join('') + '</div>';
+  }
+  function goChart(key) {
+    const el = $(CHART_EL[key]); if (!el) return;
+    const card = el.closest('.card');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600);
+  }
+  function bindChartLinks(root) { root.querySelectorAll('a[data-chart]').forEach((a) => { a.onclick = () => goChart(a.dataset.chart); }); }
+  // 每張圖下面一行「教練怎麼看」（每天產生建議時一起寫）
+  function renderChartNotes() {
+    document.querySelectorAll('.cnote').forEach((n) => n.remove());
+    const notes = (S.data && S.data.advice && S.data.advice.content && S.data.advice.content.chartNotes) || [];
+    notes.forEach((n) => {
+      const el = $(CHART_EL[n.chart]); if (!el) return;
+      const div = document.createElement('div');
+      div.className = 'cnote';
+      div.innerHTML = `<span class="tag ${esc(n.tone)}">${TONE[n.tone] || TONE.neutral}</span><div><b>教練：</b>${esc(n.take)} <span class="todo">→ ${esc(n.todo)}</span></div>`;
+      el.closest('.card').appendChild(div);
+    });
+  }
+
   // ---------- 本週安排 ----------
   const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
   const INTENSITY = { rest: ['neutral', '休息'], easy: ['good', '輕鬆'], moderate: ['watch', '中等'], hard: ['bad', '較硬'] };
@@ -1109,7 +1187,9 @@
     $('insight-sub').textContent = `${basisLabel(a.basis)}和最近幾週（所有運動）`;
     $('insight-body').innerHTML =
       `<div class="card insight"><h3>${icon('pulse')}最近一次訓練</h3><p class="verdict">${esc(c.lastRun.verdict)}</p>${points(c.lastRun.points)}</div>` +
-      `<div class="card insight"><h3>${icon('trend')}最近趨勢</h3><p class="verdict">${esc(c.trend.verdict)}</p>${points(c.trend.points)}</div>`;
+      `<div class="card insight"><h3>${icon('trend')}最近趨勢</h3><p class="verdict">${esc(c.trend.verdict)}</p>${actionsHtml(c.trend.actions)}${reviewHtml(c.actionReview)}${points(c.trend.points)}</div>`;
+    bindChartLinks($('insight-body'));
+    renderChartNotes();
     bindCoach();
   }
   function bindCoach() {

@@ -44,10 +44,17 @@ const AI_SYSTEM = [
   '- 下次訓練要具體：哪天、做什麼運動、什麼課表、多久、心率上限、怎麼分段、技術重點。下次可以是跑步、其他運動或休息，看目標、安排和恢復決定。每週總訓練時間或負荷增加不超過約 10%。',
   '- 這不是醫療建議；有胸痛、暈眩或受傷跡象時提醒停止並就醫。',
   '- goals 是跑者自己在儀表板設定的目標（主要目標、目標日期、目前重點、每週可跑天數、可練時間、其他）。課表和建議要對準這些目標，也要配合可練的天數和時間；有目標日期就說明離目標還有幾週、這個階段該練什麼。目標太急或和數據不合（例如恢復不好卻想加量）要直說並給比較安全的做法。',
+  '- trend.actions 是接下來 2–4 週最重要的 2–3 件事，要能照著做、能檢查：寫清楚次數或強度、用數字寫目標和期限、說看哪張圖。previousActions 裡還在進行、方向也還對的行動就沿用（同樣的說法和目標），不要每天換新目標；做到了或不適合了才換。',
+  '- actionReview：逐項對照 previousActions 和它設定之後的實際數據，判斷 done／partial／missed，設定不到 5 天或數據還不夠就是 tooEarly；evidence 引用數字，並說接下來繼續、調整或換掉。沒有 previousActions 就給空陣列。',
+  '- chartNotes：儀表板每張圖下面的一行解讀，key 是 pace（同心率的 Zone 2／3 配速）、low（Zone 2–3 時間比例）、dist（每週跑步距離）、cad（步頻）、dyn（跑步動態：觸地時間、移動參數比）、zone（每週心率區間分鐘）、train（每週所有運動的訓練時間）、sleep、hrv、rhr、vo2。take 說最近 4–8 週的趨勢代表什麼（引用數字），todo 說所以要怎麼做；和 trend.actions 一致。沒有數據的圖就不要寫。',
   '- planReview 是過去 7 天到今天，每天原本排的課（planned，來自當時的建議）和實際做的（done）。先看有沒有照計畫：漏掉的是關鍵課（長跑、長騎、品質課）就視恢復挪到這週其他天，漏掉輕鬆課就算了，不要硬塞補回來，也不要因此加量；多做或做得比排的硬，後面要減。在 trend 或 week 的 note 裡簡短說明怎麼調整的。',
   '- feel 和 rpe 是跑者跑完在手錶上填的主觀感覺（rpe 1–10，越高越累）。和心率數據一起看：心率不高但 rpe 8 以上、或連續兩次感覺差，代表累積疲勞，接下來要減量或多休息；感覺好且恢復指標正常才加量。',
   '- coachNotes 是跑者親口告訴過你的事（傷痛、目標賽事、可練時間、偏好），排課表一定要照顧到；recentChat 是最近的對話，接得上前面說過的話。',
 ].join('\n');
+
+// 儀表板上的圖：pace 同心率配速、low Zone 2–3 比例、dist 每週距離、cad 步頻、dyn 跑步動態、zone 心率區間、
+// train 每週訓練時間（所有運動）、sleep 睡眠、hrv HRV、rhr 安靜心率、vo2 VO2max
+const CHART_KEYS = ['pace', 'low', 'dist', 'cad', 'dyn', 'zone', 'train', 'sleep', 'hrv', 'rhr', 'vo2'];
 
 const AI_POINT_SCHEMA = {
   type: 'object',
@@ -79,8 +86,23 @@ const AI_SCHEMA = {
       properties: {
         verdict: { type: 'string', description: '近 4 到 6 週的方向，一到兩句' },
         points: { type: 'array', items: AI_POINT_SCHEMA, description: '2 到 4 點' },
+        actions: {
+          type: 'array',
+          description: '接下來 2–4 週最重要的 2–3 件事，照重要性排',
+          items: {
+            type: 'object',
+            properties: {
+              action: { type: 'string', description: '要做什麼，具體到次數、強度或時間，例如「每週 3 次輕鬆跑，心率壓在 145 以下」' },
+              target: { type: 'string', description: '可以量的目標和期限，例如「1/10 前 Zone 2 配速從 7:40 進步到 7:25」' },
+              check: { type: 'string', description: '怎麼看有沒有做到，一句' },
+              chart: { type: 'string', enum: CHART_KEYS, description: '看哪張圖最清楚' },
+            },
+            required: ['action', 'target', 'check', 'chart'],
+            additionalProperties: false,
+          },
+        },
       },
-      required: ['verdict', 'points'],
+      required: ['verdict', 'points', 'actions'],
       additionalProperties: false,
     },
     recovery: {
@@ -107,6 +129,35 @@ const AI_SCHEMA = {
       required: ['when', 'sport', 'type', 'duration', 'hrCap', 'structure', 'cadenceCue', 'why'],
       additionalProperties: false,
     },
+    actionReview: {
+      type: 'array',
+      description: '逐項檢查 previousActions（上次給的行動）有沒有做到；沒有 previousActions 就給空陣列',
+      items: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', description: '上次的行動（照原文，可縮短）' },
+          status: { type: 'string', enum: ['done', 'partial', 'missed', 'tooEarly'], description: 'done 做到、partial 差一點、missed 沒做到、tooEarly 才剛開始還看不出來' },
+          evidence: { type: 'string', description: '根據的實際數字，一句；接下來要繼續、調整還是換掉' },
+        },
+        required: ['action', 'status', 'evidence'],
+        additionalProperties: false,
+      },
+    },
+    chartNotes: {
+      type: 'array',
+      description: '儀表板每張圖下面的一行解讀；有數據的圖都要寫，沒數據的跳過',
+      items: {
+        type: 'object',
+        properties: {
+          chart: { type: 'string', enum: CHART_KEYS },
+          take: { type: 'string', description: '這張圖最近 4–8 週的趨勢代表什麼，引用數字，一句' },
+          todo: { type: 'string', description: '所以要怎麼做，一句' },
+          tone: { type: 'string', enum: ['good', 'watch', 'bad', 'neutral'] },
+        },
+        required: ['chart', 'take', 'todo', 'tone'],
+        additionalProperties: false,
+      },
+    },
     week: {
       type: 'array',
       description: '從今天開始的 7 天安排，剛好 7 項',
@@ -126,7 +177,7 @@ const AI_SCHEMA = {
     },
     caution: { type: 'string', description: '需要注意的事；沒有就給空字串' },
   },
-  required: ['summary', 'lastRun', 'trend', 'recovery', 'next', 'week', 'caution'],
+  required: ['summary', 'lastRun', 'trend', 'recovery', 'next', 'week', 'caution', 'actionReview', 'chartNotes'],
   additionalProperties: false,
 };
 
@@ -248,6 +299,7 @@ function generateAdvice_(trigger) {
   input.coachNotes = activeNotes_(ss).map(function (n) { return { id: n.id, since: n.created.slice(0, 10), text: n.text }; });
   input.recentChat = recentChat_(ss, 10, 14).map(function (m) { return { at: m.at, who: m.role, text: m.text }; });
   input.planReview = planReview_(ss, data, today_());
+  input.previousActions = previousActions_(ss, today_());
   const run = latestActivity_(data);
   const ask = trigger === '對話重排'
     ? '我剛在對話裡告訴你最近的狀況和感覺（recentChat 最後幾則），請以這些為重點，重新排從今天開始 7 天的安排和下一次訓練；也要一起解讀最近一次訓練和趨勢。'
@@ -356,6 +408,23 @@ function planReview_(ss, data, today) {
     out.push({ date: d, isToday: d === today, planned: planned, done: done });
   }
   return out;
+}
+
+/** 上一份（今天以前）有行動清單的建議：讓教練檢查做到沒有。沒有就回 null。 */
+function previousActions_(ss, today) {
+  const sh = ss.getSheetByName(AI_SHEET);
+  const n = sh ? Math.min(60, sh.getLastRow() - 1) : 0;
+  if (n <= 0) return null;
+  const rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, AI_COLS.length).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const day = cellTime_(rows[i][0]).text.slice(0, 10);
+    if (day >= today) continue;
+    let c = null;
+    try { c = JSON.parse(rows[i][6]); } catch (e) { continue; }
+    const acts = c && c.trend && c.trend.actions;
+    if (Array.isArray(acts) && acts.length) return { setOn: day, daysAgo: daysBetween_(day, today), actions: acts };
+  }
+  return null;
 }
 
 /** 問教練裡的「依剛剛說的重排本週」：用最近的對話重新產生建議和本週安排。 */
