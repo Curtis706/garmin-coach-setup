@@ -32,7 +32,7 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 1. **Google 帳號**：程式和試算表都會建在這個帳號裡。
 2. **Garmin 手錶＋Garmin Connect 帳號**。
 3. **Garmin 個人 API 金鑰（一定要）**：在 Garmin Connect 網頁版建立（Garmin Personal API，說明在 <https://developer.garmin.com/gc-developer-program/personal/personal-api/>）。效期建議 1 年，記下到期日。沒有這把金鑰就抓不到資料。
-4. **Claude API 金鑰（要 AI 教練才需要）**：<https://console.anthropic.com> → API Keys，帳號要先儲值。這和 Claude.ai 的訂閱是分開的，要另外付費；每天一次建議加上偶爾問問題，粗估一個月幾美元，實際看用量。不要 AI 也能用，只是儀表板只有數據和圖表。
+4. **Claude API 金鑰（要 AI 教練才需要）**：<https://console.anthropic.com> → API Keys，帳號要先儲值。這和 Claude.ai 的訂閱是分開的，要另外付費；實測每次產生建議約 0.17 美元，加上偶爾問問題，一個月約 5–10 美元，實際看用量；把 `ADVICE_EFFORT` 改成 `'low'` 大約省一半。不要 AI 也能用，只是儀表板只有數據和圖表。
 5. 同時說清楚：兩把金鑰**等一下由他自己貼進 Apps Script 的指令碼屬性**，不要貼給 Claude 或任何人。現在只要準備好，不用給你看。
 
 然後決定要走哪條路線，並告訴使用者：
@@ -162,7 +162,7 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 
 ### C4. 開啟 AI 教練（要 AI 才做，使用者自己做）
 
-1. 到 <https://console.anthropic.com>：先在 Settings → Billing 儲值（金額自己決定，一個月粗估幾美元），再到 API Keys 建立金鑰。
+1. 到 <https://console.anthropic.com>：先在 Settings → Billing 儲值（金額自己決定，一個月約 5–10 美元），再到 API Keys 建立金鑰。
 2. 腳本「專案設定」→「指令碼屬性」→ 新增：
    - 屬性：`ANTHROPIC_API_KEY`
    - 值：貼上金鑰
@@ -194,7 +194,7 @@ description: 一步一步帶使用者用自己的 Google 帳號、自己的 Garm
 - 「解讀」的最近趨勢會列出接下來 2–4 週怎麼做（含可量的目標和看哪張圖），並檢查上次的行動做到沒有；「數據」每張圖下面有一行教練解讀。這些在每天產生建議時一起寫，不會多花一次 Claude。
 - Garmin 個人 API 沒有訓練準備度。手錶有這項功能的話，可以在「今天」的建議下方「手錶顯示訓練準備度」輸入當天分數（選填）；沒填教練照 HRV、睡眠、安靜心率和身體能量判斷，不會催你填。
 - 教練會自動從最近半年的跑步挑出各距離最快的幾次，估目前能力和配速，不用另外輸入成績。
-- 每天的建議用較仔細的思考設定（`Coach.gs` 的 `ADVICE_EFFORT = 'medium'`），一次約 1 分鐘；想省錢可改成 `'low'`。同步花太久時會自動改用 `low`。
+- 每天的建議用較仔細的思考設定（`Coach.gs` 的 `ADVICE_EFFORT = 'medium'`），一次約 1 分鐘、約 0.17 美元；想省錢可改成 `'low'`，大約省一半。同步花太久時會自動改用 `low`。
 - 以前的跑步要補上跑步動態：在 Apps Script 編輯器執行一次 `backfillDynamics`（最近 365 天）。
 
 ---

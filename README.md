@@ -16,7 +16,7 @@
 | Google 帳號 | 一定要 | 你平常用的就可以 | 試算表和程式都會建在這個帳號裡 |
 | Garmin 手錶＋Garmin Connect 帳號 | 一定要 | — | 手錶要有同步到 Garmin Connect |
 | **Garmin 個人 API 金鑰**（Garmin Personal API） | 一定要 | Garmin Connect 網頁版建立，說明：<https://developer.garmin.com/gc-developer-program/personal/personal-api/> | 效期建議選 1 年，**記下到期日** |
-| **Claude API 金鑰**（Anthropic API key） | 要 AI 教練才需要 | <https://console.anthropic.com> → API Keys | 帳號要先儲值。每天一次建議加上偶爾問問題，粗估一個月幾美元，實際看用量。這和 Claude.ai 的訂閱是分開的 |
+| **Claude API 金鑰**（Anthropic API key） | 要 AI 教練才需要 | <https://console.anthropic.com> → API Keys | 帳號要先儲值。實測每次產生建議約 0.17 美元；每天早上一次、有新訓練的晚上再一次，加上偶爾問問題，一個月約 5–10 美元，實際看用量。想省錢可把 `Coach.gs` 的 `ADVICE_EFFORT` 改成 `'low'`，大約省一半。這和 Claude.ai 的訂閱是分開的 |
 | 電腦 | 建議 | — | 安裝時用電腦比較順，裝好之後手機就能看儀表板 |
 | Node.js | 只有用 Claude Code 或桌面版的 Code 讓 Claude 幫你上傳時才需要 | <https://nodejs.org>（LTS 版） | 只有聊天視窗的話不用，改成自己複製貼上程式碼 |
 | Git | 只有用 `git clone` 安裝 skill 時才需要 | <https://git-scm.com> | 用 zip 安裝就不用 |
