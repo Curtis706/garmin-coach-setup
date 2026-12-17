@@ -1064,8 +1064,25 @@
     const b = e.target.closest('button'); if (!b) return;
     S.range = b.dataset.range; S.week = null;
     $('range').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-    render();
+    if (S.range === 'all') loadFull(); else render();
   });
+  // 預設只載入最近 2 年；按「全部」才向伺服器要完整歷史（只要一次）
+  function loadFull() {
+    const d = S.data;
+    if (!d || !d.hasOlder || !canRun()) { render(); return; }
+    const b = $('range').querySelector('[data-range="all"]');
+    b.disabled = true; b.textContent = '載入中…';
+    google.script.run
+      .withSuccessHandler((s) => {
+        b.disabled = false; b.textContent = '全部';
+        const f = JSON.parse(s);
+        ['runs', 'others', 'daily', 'weekly'].forEach((k) => { S.data[k] = f[k]; });
+        S.data.hasOlder = false;
+        render();
+      })
+      .withFailureHandler((e) => { b.disabled = false; b.textContent = '全部'; render(); alert('讀取全部歷史失敗：' + (e.message || e)); })
+      .getDashboardData(true);
+  }
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '自動', light: '淺色', dark: '深色' };
   function applyTheme() {
     if (S.themeMode === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -1578,6 +1595,7 @@
         done();
         const data = JSON.parse(s), r = data.syncResult || {};
         S.data = data;
+        if (S.range === 'all') { S.range = '12w'; $('range').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.range === '12w' ? 'true' : 'false')); }
         let text, err = false;
         if (r.result === '失敗') { text = '同步失敗：' + (r.message || '請稍後再試'); err = true; }
         else {

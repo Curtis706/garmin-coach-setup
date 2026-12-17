@@ -350,7 +350,7 @@ function generateAdvice_(trigger) {
     '模型': json.model || AI_MODEL,
     '輸入tokens': usage.input_tokens,
     '輸出tokens': usage.output_tokens,
-    '內容JSON': JSON.stringify(advice),
+    '內容JSON': fitCell_(advice),
   });
   return advice;
 }
@@ -473,6 +473,26 @@ function replanFromChat() {
   }
   generateAdvice_('對話重排');
   return JSON.stringify(latestAdvice_(ss));
+}
+
+// Google 試算表一格最多 50,000 字；建議太長時把過長的文字逐步截短，保證存得進去、讀得回來。
+const CELL_MAX = 45000;
+function fitCell_(obj) {
+  let s = JSON.stringify(obj);
+  const caps = [3000, 1500, 800, 400, 200];
+  for (let i = 0; s.length > CELL_MAX && i < caps.length; i++) s = JSON.stringify(capStrings_(obj, caps[i]));
+  if (s.length > CELL_MAX) throw new Error('建議內容太長，存不進試算表（' + s.length + ' 字），下一輪會再產生');
+  return s;
+}
+function capStrings_(v, max) {
+  if (typeof v === 'string') return v.length > max ? v.slice(0, max - 1) + '…' : v;
+  if (Array.isArray(v)) return v.map(function (x) { return capStrings_(x, max); });
+  if (v && typeof v === 'object') {
+    const o = {};
+    Object.keys(v).forEach(function (k) { o[k] = capStrings_(v[k], max); });
+    return o;
+  }
+  return v;
 }
 
 function upsertAdvice_(ss, row) {

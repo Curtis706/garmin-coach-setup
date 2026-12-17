@@ -34,15 +34,34 @@ function setReadiness(value) {
   }
 }
 
-function getDashboardData() {
+// 儀表板預設只送最近 2 年，資料多了也開得快；按「全部」才另外載入完整歷史。
+const DASH_DAYS = 730;
+
+function getDashboardData(full) {
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   const ss = SpreadsheetApp.openById(id);
   const data = loadData_(ss);
+  if (full !== true) trimDashData_(data, addDays_(today_(), -DASH_DAYS));
   data.advice = latestAdvice_(ss);
   data.aiReady = hasAiKey_();
   data.chat = recentChat_(ss, 40, 3650);
   data.notes = activeNotes_(ss);
   return JSON.stringify(data);
+}
+
+/** 只留 since 之後的資料；有更早的就標 hasOlder，儀表板按「全部」時再要完整的。 */
+function trimDashData_(data, since) {
+  let older = false;
+  ['runs', 'others', 'daily'].forEach(function (k) {
+    const all = data[k] || [];
+    data[k] = all.filter(function (r) { return r.date >= since; });
+    if (data[k].length < all.length) older = true;
+  });
+  const wk = data.weekly || [];
+  data.weekly = wk.filter(function (w) { return w.week >= addDays_(since, -6); });
+  if (data.weekly.length < wk.length) older = true;
+  data.since = since;
+  data.hasOlder = older;
 }
 
 /** 讀試算表整理成英文鍵的物件；儀表板和 AI 教練共用。 */
