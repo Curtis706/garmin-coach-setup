@@ -1147,12 +1147,15 @@
   // 每張圖下面一行「教練怎麼看」（每天產生建議時一起寫）
   function renderChartNotes() {
     document.querySelectorAll('.cnote').forEach((n) => n.remove());
-    const notes = (S.data && S.data.advice && S.data.advice.content && S.data.advice.content.chartNotes) || [];
+    const c = (S.data && S.data.advice && S.data.advice.content) || {};
+    const notes = c.chartNotes || [];
+    const on = /^\d{4}-(\d{2})-(\d{2})/.exec(c.chartNotesOn || '');
+    const when = on ? `（${+on[1]}/${+on[2]} 寫，每週更新）` : '';
     notes.forEach((n) => {
       const el = $(CHART_EL[n.chart]); if (!el) return;
       const div = document.createElement('div');
       div.className = 'cnote';
-      div.innerHTML = `<span class="tag ${esc(n.tone)}">${TONE[n.tone] || TONE.neutral}</span><div><b>教練：</b>${esc(n.take)} <span class="todo">→ ${esc(n.todo)}</span></div>`;
+      div.innerHTML = `<span class="tag ${esc(n.tone)}">${TONE[n.tone] || TONE.neutral}</span><div><b>教練${when}：</b>${esc(n.take)} <span class="todo">→ ${esc(n.todo)}</span></div>`;
       el.closest('.card').appendChild(div);
     });
   }

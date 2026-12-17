@@ -48,7 +48,7 @@ const AI_SYSTEM = [
   '- goals 是跑者自己在儀表板設定的目標（主要目標、目標日期、目前重點、每週可跑天數、可練時間、其他）。課表和建議要對準這些目標，也要配合可練的天數和時間；有目標日期就說明離目標還有幾週、這個階段該練什麼。目標太急或和數據不合（例如恢復不好卻想加量）要直說並給比較安全的做法。',
   '- trend.actions 是接下來 2–4 週最重要的 2–3 件事，要能照著做、能檢查：寫清楚次數或強度、用數字寫目標和期限、說看哪張圖。previousActions 裡還在進行、方向也還對的行動就沿用（同樣的說法和目標），不要每天換新目標；做到了或不適合了才換。',
   '- actionReview：逐項對照 previousActions 和它設定之後的實際數據，判斷 done／partial／missed，設定不到 5 天或數據還不夠就是 tooEarly；evidence 引用數字，並說接下來繼續、調整或換掉。沒有 previousActions 就給空陣列。',
-  '- chartNotes：儀表板每張圖下面的一行解讀，key 是 pace（同心率的 Zone 2／3 配速）、low（Zone 2–3 時間比例）、dist（每週跑步距離）、cad（步頻）、dyn（跑步動態：觸地時間、移動參數比）、zone（每週心率區間分鐘）、train（每週所有運動的訓練時間）、sleep、hrv、rhr、vo2。take 說最近 4–8 週的趨勢代表什麼（引用數字），todo 說所以要怎麼做；和 trend.actions 一致。沒有數據的圖就不要寫。',
+  '- chartNotes：儀表板每張圖下面的一行解讀，key 是 pace（同心率的 Zone 2／3 配速）、low（Zone 2–3 時間比例）、dist（每週跑步距離）、cad（步頻）、dyn（跑步動態：觸地時間、移動參數比）、zone（每週心率區間分鐘）、train（每週所有運動的訓練時間）、sleep、hrv、rhr、vo2。take 說最近 4–8 週的趨勢代表什麼（引用數字），並點出造成這個趨勢的關鍵 1–2 次跑步或日子（寫日期，例如「主要來自 12/12 那次 10.5 公里」；資料裡找得到才寫，不要猜），todo 說所以要怎麼做；和 trend.actions 一致。沒有數據的圖就不要寫。chartNotes 一週只寫一次：輸出格式裡沒有 chartNotes 時就不用寫，儀表板會沿用上次的。',
   '- bestEffortsLast6Months 是最近半年各距離最快的兩次跑步（自動挑的，不一定是全力跑）。估目前的比賽能力、設定各強度配速和判斷目標合不合理時要參考：hr 接近最大心率、hiPct 高、rpe 高的才當全力表現；都不是全力跑就說明只能保守估計。距離越接近目標賽事的越有參考價值。',
   '- recoveryLast14Days 的 garminReadiness 是使用者自己從手錶抄來的 Garmin 訓練準備度（1–100；Garmin 分級：1–24 很低、25–49 低、50–74 中等、75–94 高、95–100 最佳）。有值時當作 Garmin 綜合判斷的重要參考，並和 HRV、睡眠、安靜心率交叉比對，矛盾時說明採信哪個；今天的值偏低就把今天的強度往下調。大多數日子會是空的，這是正常的：沒值就照 HRV、睡眠、安靜心率、身體能量判斷，不要提醒、要求或暗示使用者去填。',
   '- planReview 是過去 7 天到今天，每天原本排的課（planned，來自當時的建議）和實際做的（done）。先看有沒有照計畫：漏掉的是關鍵課（長跑、長騎、品質課）就視恢復挪到這週其他天，漏掉輕鬆課就算了，不要硬塞補回來，也不要因此加量；多做或做得比排的硬，後面要減。在 trend 或 week 的 note 裡簡短說明怎麼調整的。',
@@ -154,7 +154,7 @@ const AI_SCHEMA = {
         type: 'object',
         properties: {
           chart: { type: 'string', enum: CHART_KEYS },
-          take: { type: 'string', description: '這張圖最近 4–8 週的趨勢代表什麼，引用數字，一句' },
+          take: { type: 'string', description: '這張圖最近 4–8 週的趨勢代表什麼，引用數字，並點出關鍵的 1–2 次跑步或日子（日期）；一到兩句' },
           todo: { type: 'string', description: '所以要怎麼做，一句' },
           tone: { type: 'string', enum: ['good', 'watch', 'bad', 'neutral'] },
         },
@@ -326,6 +326,15 @@ function generateAdvice_(trigger) {
   input.recentChat = chatForCoach_(ss, CHAT_HISTORY, 14).map(function (m) { return { at: m.at, who: m.role, text: m.text }; });
   input.planReview = planReview_(ss, data, today_());
   input.previousActions = previousActions_(ss, today_());
+  // 圖表解讀一週寫一次：7 天內寫過就沿用，這次不請 Claude 寫，省輸出 tokens
+  const prevNotes = latestChartNotes_(ss);
+  const reuseNotes = !!prevNotes && daysBetween_(prevNotes.on, today_()) < CHART_NOTES_DAYS;
+  let schema = AI_SCHEMA;
+  if (reuseNotes) {
+    schema = JSON.parse(JSON.stringify(AI_SCHEMA));
+    delete schema.properties.chartNotes;
+    schema.required = schema.required.filter(function (k) { return k !== 'chartNotes'; });
+  }
   const run = latestActivity_(data);
   const ask = trigger === '對話重排'
     ? '我剛在對話裡告訴你最近的狀況和感覺（recentChat 最後幾則），請以這些為重點，重新排從今天開始 7 天的安排和下一次訓練；也要一起解讀最近一次訓練和趨勢。'
@@ -335,11 +344,11 @@ function generateAdvice_(trigger) {
     model: AI_MODEL,
     max_tokens: 32000,
     system: AI_SYSTEM,
-    output_config: { effort: adviceEffort_(), format: { type: 'json_schema', schema: AI_SCHEMA } },
+    output_config: { effort: adviceEffort_(), format: { type: 'json_schema', schema: schema } },
     fallbacks: 'default',
     messages: [{
       role: 'user',
-      content: '以下是我的 Garmin 數據（JSON）。' + ask + '\n\n' +
+      content: '以下是我的 Garmin 數據（JSON）。' + ask + (reuseNotes ? '' : '這次也要寫每張圖的 chartNotes（一週一次）。') + '\n\n' +
         JSON.stringify(input),
     }],
   };
@@ -354,6 +363,8 @@ function generateAdvice_(trigger) {
   }
   const json = res.json;
   const advice = JSON.parse(res.text);
+  if (reuseNotes) { advice.chartNotes = prevNotes.notes; advice.chartNotesOn = prevNotes.on; }
+  else advice.chartNotesOn = today_();
 
   const usage = json.usage || {};
   upsertAdvice_(ss, {
@@ -472,6 +483,25 @@ function previousActions_(ss, today) {
     try { c = JSON.parse(rows[i][6]); } catch (e) { continue; }
     const acts = c && c.trend && c.trend.actions;
     if (Array.isArray(acts) && acts.length) return { setOn: day, daysAgo: daysBetween_(day, today), actions: acts };
+  }
+  return null;
+}
+
+const CHART_NOTES_DAYS = 7;
+/** 最近一次寫的圖表解讀和寫的日期（沿用過的以原本那天為準）；沒有就回 null。 */
+function latestChartNotes_(ss) {
+  const sh = ss.getSheetByName(AI_SHEET);
+  const n = sh ? Math.min(60, sh.getLastRow() - 1) : 0;
+  if (n <= 0) return null;
+  const rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, AI_COLS.length).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    let c = null;
+    try { c = JSON.parse(rows[i][6]); } catch (e) { continue; }
+    if (!c || !Array.isArray(c.chartNotes) || !c.chartNotes.length) continue;
+    const day = cellTime_(rows[i][0]).text.slice(0, 10);
+    // 舊版沒記日期的解讀當成過期，下次就照新規則重寫
+    const on = !c.chartNotesOn ? '2000-01-01' : (c.chartNotesOn < day ? c.chartNotesOn : day);
+    return { on: on, notes: c.chartNotes };
   }
   return null;
 }
