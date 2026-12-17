@@ -647,10 +647,13 @@ function forgetNote(id) {
   return JSON.stringify(activeNotes_(openSs_()));
 }
 
+// 只讀最後這麼多列：對話再多，讀取時間也固定（教練最多看 30 天內的對話，500 列很夠）
+const CHAT_READ_ROWS = 500;
 function readChat_(ss) {
   const sh = ss.getSheetByName(CHAT_SHEET);
   if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues()
+  const n = Math.min(CHAT_READ_ROWS, sh.getLastRow() - 1);
+  return sh.getRange(sh.getLastRow() - n + 1, 1, n, 3).getValues()
     .filter(function (r) { return r[2] !== '' && r[2] != null; })
     .map(function (r) { const t = cellTime_(r[0]); return { at: t.text, ms: t.ms, role: String(r[1]), text: String(r[2]) }; });
 }

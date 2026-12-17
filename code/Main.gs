@@ -702,37 +702,6 @@ function backfillFeel() {
   Logger.log('完成' + (ctx.warnings.length ? '，有些沒讀到：' + ctx.warnings.join('；') : ''));
 }
 
-/** 在編輯器手動執行：看最近 60 天的活動有沒有抓到手錶上填的感覺（只列筆數，不改任何資料）。 */
-function checkWorkoutFeel() {
-  const ctx = newCtx_();
-  ctx.token = getToken_(ctx);
-  const e = today_(), s = addDays_(e, -59);
-  const list = apiGet_(ctx, '/activitylist-service/activities/search/activities', { start: 0, limit: 100, startDate: s, endDate: e });
-  const acts = Array.isArray(list) ? list : (list && (list.activityList || list.activities)) || [];
-  const withFeel = acts.filter(function (a) { return feelText_(a) != null || rpeValue_(a) != null; });
-  const keys = {};
-  acts.forEach(function (a) { Object.keys(a).forEach(function (k) { if (/feel|rpe|perceived/i.test(k)) keys[k] = (keys[k] || 0) + 1; }); });
-  Logger.log('最近 60 天 ' + acts.length + ' 筆活動，有填感覺或費力的 ' + withFeel.length + ' 筆；相關欄位：' + JSON.stringify(keys));
-  withFeel.slice(0, 5).forEach(function (a) { Logger.log(localStart_(a).date + ' 感覺 ' + feelText_(a) + '，費力 ' + rpeValue_(a)); });
-  Logger.log('活動日期：' + acts.map(function (a) { return (localStart_(a) || {}).date; }).join(', '));
-  // 指定日期那幾筆：列出列表和詳細資料的所有欄位名稱（只列名稱）
-  const target = PropertiesService.getScriptProperties().getProperty('FEEL_CHECK_DATE') || '2026-12-12';
-  acts.filter(function (a) { return (localStart_(a) || {}).date === target; }).forEach(function (a) {
-    const id = pickNum_(a, ['activityId']);
-    const det = safe_(ctx, '活動摘要 ' + id, function () { return apiGet_(ctx, '/activity-service/activity/' + id, null); }) || {};
-    Logger.log(target + ' 列表欄位：' + Object.keys(a).join(','));
-    Logger.log(target + ' 詳細欄位：' + Object.keys(det).join(',') + ' | summaryDTO：' + Object.keys(det.summaryDTO || {}).join(','));
-  });
-  // 列表沒給的話，看單筆活動的詳細摘要有沒有
-  acts.slice(0, 3).forEach(function (a) {
-    const id = pickNum_(a, ['activityId']);
-    const det = safe_(ctx, '活動摘要 ' + id, function () { return apiGet_(ctx, '/activity-service/activity/' + id, null); });
-    const sum = (det && det.summaryDTO) || {};
-    const k = Object.keys(sum).filter(function (x) { return /feel|rpe|perceived/i.test(x); });
-    Logger.log((localStart_(a) || {}).date + ' 詳細摘要相關欄位：' + JSON.stringify(k) + '，感覺 ' + feelText_(det) + '，費力 ' + rpeValue_(det));
-  });
-}
-
 function otherRow_(a, local) {
   if (!local) return null;
   const key = pickStr_(a, ['activityType.typeKey', 'activityTypeDTO.typeKey', 'typeKey']) || '';
