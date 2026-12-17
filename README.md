@@ -52,3 +52,7 @@
 | `code/Goals.gs` | 我的目標 |
 | `code/Web.gs`、`code/Dashboard.html` | 網頁儀表板 |
 | `code/appsscript.json` | Apps Script 設定（時區、權限、儀表板只有自己能看） |
+
+## 授權
+
+[MIT](LICENSE)：可以自由使用、修改和分享，轉發時保留原本的版權聲明。程式按現狀提供，不附任何保證；AI 教練的建議僅供參考，不是醫療建議。
