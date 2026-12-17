@@ -210,7 +210,8 @@
   .composer[hidden], .quick:empty { display: none; }
   .composer textarea { flex: 1; resize: none; overflow-y: auto; font: inherit; font-size: 16px; line-height: 1.5; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-height: 46px; max-height: 160px; }
   .composer textarea:focus { outline: 2px solid var(--series-1); outline-offset: -1px; }
-  .notes { margin-top: 10px; font-size: 14px; }
+  .notes { margin-top: 10px; font-size: 14px; flex: 0 1 auto; min-height: 0; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .notes summary { position: sticky; top: 0; background: var(--surface-1); padding: 2px 0; }
   .notes summary { cursor: pointer; color: var(--text-secondary); }
   .notes ul { list-style: none; margin: 8px 0 0; padding: 0; }
   .notes li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); }
